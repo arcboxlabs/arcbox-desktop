@@ -51,7 +51,11 @@ class SandboxesViewModel {
     /// The daemon's reason this Mac cannot run sandboxes, when the last list load failed
     /// because of it. The list then shows that reason instead of a retryable failure.
     var unsupportedReason: String?
-    var refreshError: String?
+    var refreshFailure: ResourceMessage?
+    var refreshError: String? {
+        get { refreshFailure?.text }
+        set { refreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var lastSuccessfulListLoad: ContinuousClock.Instant?
     let listLoadGate = SingleFlightLoadGate()
     @ObservationIgnored let terminalSession = SandboxTerminalSession()
@@ -79,7 +83,11 @@ class SandboxesViewModel {
 
     /// Loading state for snapshots belonging to `snapshotsSandboxID`.
     var snapshotsLoadState: ListLoadPhase<ResourceMessage> = .waiting
-    var snapshotsRefreshError: String?
+    var snapshotsRefreshFailure: ResourceMessage?
+    var snapshotsRefreshError: String? {
+        get { snapshotsRefreshFailure?.text }
+        set { snapshotsRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var snapshotsLoadToken: UUID?
 
     /// The sandbox `snapshots` belongs to. Guards the Snapshots tab from
@@ -96,7 +104,11 @@ class SandboxesViewModel {
         get { exposedPortsLoadPhase.mapFailure(\.text) }
         set { exposedPortsLoadPhase = newValue.mapFailure(ResourceMessage.verbatim) }
     }
-    var exposedPortsRefreshError: String?
+    var exposedPortsRefreshFailure: ResourceMessage?
+    var exposedPortsRefreshError: String? {
+        get { exposedPortsRefreshFailure?.text }
+        set { exposedPortsRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var exposedPortsLoadToken: UUID?
 
     /// The sandbox whose mappings are currently visible in the Ports tab.
@@ -106,7 +118,11 @@ class SandboxesViewModel {
     /// sandbox: loaded on demand by the create sheet and the Snapshots tab.
     var templates: [SandboxTemplateViewModel] = []
     var templatesLoadState: ListLoadPhase<ResourceMessage> = .waiting
-    var templatesRefreshError: String?
+    var templatesRefreshFailure: ResourceMessage?
+    var templatesRefreshError: String? {
+        get { templatesRefreshFailure?.text }
+        set { templatesRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     /// Catalog entries a Create request can actually address.
     ///

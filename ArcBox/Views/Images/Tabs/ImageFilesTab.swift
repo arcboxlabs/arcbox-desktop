@@ -6,28 +6,6 @@ import os
 
 /// Files tab showing image layer filesystem browser
 struct ImageFilesTab: View {
-    private enum ImageFilesTabError: LocalizedError {
-        case dockerUnavailable
-        case missingRootPath
-        case inspectFailed(String)
-        case resolutionFailed(String)
-
-        var errorDescription: String? { message.text }
-
-        var message: ResourceMessage {
-            switch self {
-            case .dockerUnavailable:
-                return .localized("Docker client is unavailable.")
-            case .missingRootPath:
-                return .localized("Image has no resolvable filesystem path.")
-            case .inspectFailed(let reason):
-                return .localized("Failed to inspect image: \(reason)")
-            case .resolutionFailed(let message):
-                return .verbatim(message)
-            }
-        }
-    }
-
     let image: ImageViewModel
     @Environment(\.dockerClient) private var docker
     @Environment(\.arcboxClient) private var arcboxClient
@@ -198,30 +176,25 @@ struct ImageFilesTab: View {
             }
         }
 
-        do {
-            // The layer directories are guest paths; browse them via ~/ArcBox/docker.
-            let mountPoints = try await resolveImageLayerPaths()
-            guard requestID == resolveTaskID, !Task.isCancelled else { return }
+        // The layer directories are guest paths; browse them via ~/ArcBox/docker.
+        let resolution = await resolveImageLayerPaths()
+        guard requestID == resolveTaskID, !Task.isCancelled else { return }
+        switch resolution {
+        case .resolved(let mountPoints):
             resolvedRootFSMountPath = mountPoints.first
-
             let resolvedStack = await LayerStack.resolve(guestPaths: mountPoints)
             guard requestID == resolveTaskID, !Task.isCancelled else { return }
+            // Later directory listings can report further exclusions to this stack.
             stack = resolvedStack
             guard stack.rootURL != nil else {
                 errorMessage = Self.unresolvedMessage(guestPaths: mountPoints)
                 return
             }
-            // Listings report further exclusions as they happen — a layer can
-            // die after this point — and the badge unions them.
-        } catch is CancellationError {
-            return
-        } catch let error as ImageFilesTabError {
-            guard requestID == resolveTaskID, !Task.isCancelled else { return }
+        case .failed(let failure):
             resolvedRootFSMountPath = nil
-            errorMessage = .message(error.message)
-        } catch {
-            guard requestID == resolveTaskID, !Task.isCancelled else { return }
-            errorMessage = .exportUnavailable(subject: "This image's layers")
+            errorMessage = failure
+        case .cancelled:
+            return
         }
     }
 
@@ -234,42 +207,34 @@ struct ImageFilesTab: View {
         }
     }
 
-    private func resolveImageLayerPaths() async throws -> [String] {
+    private func resolveImageLayerPaths() async -> FilesTabPathResolution {
         guard let docker else {
-            throw ImageFilesTabError.dockerUnavailable
+            return .failed(.message(.localized("Docker client is unavailable.")))
         }
-
+        let snapshot: ImageInspectSnapshot
         do {
-            let snapshot = try await docker.inspectImageSnapshot(id: image.dockerId)
-            if let resolvedPath = ImageViewModel.inferRootFSMountPath(
-                explicitPath: snapshot.rootfsMountPath,
-                labels: snapshot.labels
-            ) {
-                return [resolvedPath]
-            }
-            // Containerd image store: inspect carries no layer paths; ask
-            // the daemon to resolve the layer chain, then merge the layers
-            // into the filesystem the image would present when run.
-            switch await resolveViaDaemon(diffIDs: snapshot.rootfsLayers) {
-            case .resolved(let paths) where !paths.isEmpty:
-                return paths
-            case .resolved:
-                throw ImageFilesTabError.missingRootPath
-            case .failed(let message):
-                throw ImageFilesTabError.resolutionFailed(message)
-            case .cancelled:
-                throw CancellationError()
-            }
-        } catch let error as ImageFilesTabError {
-            throw error
-        } catch let error as CancellationError {
-            throw error
+            snapshot = try await docker.inspectImageSnapshot(id: image.dockerId)
+        } catch is CancellationError {
+            return .cancelled
         } catch {
-            try Task.checkCancellation()
+            guard !Task.isCancelled else { return .cancelled }
             Log.image.error(
                 "Failed to inspect image: \(error.localizedDescription, privacy: .private)")
-            throw ImageFilesTabError.inspectFailed(error.localizedDescription)
+            return .failed(.message(.localized("Failed to inspect image: \(error.localizedDescription)")))
         }
+        if let resolvedPath = ImageViewModel.inferRootFSMountPath(
+            explicitPath: snapshot.rootfsMountPath,
+            labels: snapshot.labels
+        ) {
+            return .resolved([resolvedPath])
+        }
+        // Containerd image store: inspect carries no layer paths; ask the
+        // daemon to resolve the layer chain in overlay precedence order.
+        let resolution = await resolveViaDaemon(diffIDs: snapshot.rootfsLayers)
+        if case .resolved(let paths) = resolution, paths.isEmpty {
+            return .failed(.message(.localized("Image has no resolvable filesystem path.")))
+        }
+        return resolution
     }
 
     /// Resolves the image's layer directories via the daemon, keyed by the
@@ -280,7 +245,7 @@ struct ImageFilesTab: View {
             return .resolved([])
         }
         guard let arcboxClient else {
-            return .failed(L10n.text("ArcBox daemon is unavailable."))
+            return .failed(.message(.localized("ArcBox daemon is unavailable.")))
         }
         var request = Arcbox_V1_ResolveImageFsRequest()
         request.topChainID = topChainID

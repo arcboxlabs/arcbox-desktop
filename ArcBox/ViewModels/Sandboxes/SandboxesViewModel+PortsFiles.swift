@@ -76,11 +76,7 @@ extension SandboxesViewModel {
                 return
             }
             let message = reportError(error, operation: "list_exposed_ports", surface: false)
-            exposedPortsRefreshError =
-                exposedPortsLoadPhase.fail(
-                    message,
-                    retainingLoadedContent: isRefresh
-                )?.text
+            exposedPortsRefreshFailure = exposedPortsLoadPhase.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 

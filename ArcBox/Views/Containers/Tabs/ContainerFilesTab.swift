@@ -189,8 +189,8 @@ struct ContainerFilesTab: View {
             switch resolution {
             case .resolved(let paths):
                 guestPaths = paths
-            case .failed(let message):
-                errorMessage = .message(.verbatim(message))
+            case .failed(let failure):
+                errorMessage = failure
                 return
             case .cancelled:
                 return
@@ -227,7 +227,7 @@ struct ContainerFilesTab: View {
     /// by the image layers below it — overlay precedence order.
     private func resolveViaDaemon() async -> FilesTabPathResolution {
         guard let arcboxClient else {
-            return .failed(L10n.text("ArcBox daemon is unavailable."))
+            return .failed(.message(.localized("ArcBox daemon is unavailable.")))
         }
         var request = Arcbox_V1_ResolveContainerFsRequest()
         request.containerID = container.id

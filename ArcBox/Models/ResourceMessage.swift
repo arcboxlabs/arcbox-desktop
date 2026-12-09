@@ -6,6 +6,7 @@ import Foundation
 nonisolated enum ResourceMessage: Equatable, Sendable, ExpressibleByStringLiteral {
     case localized(String.LocalizationValue)
     case verbatim(String)
+    indirect case containerBatch(count: Int, action: String.LocalizationValue, first: ResourceMessage)
 
     init(clientError error: Error) {
         switch ArcBoxClient.userMessageContent(for: error) {
@@ -22,6 +23,8 @@ nonisolated enum ResourceMessage: Equatable, Sendable, ExpressibleByStringLitera
         switch self {
         case .localized(let value): L10n.text(value)
         case .verbatim(let value): value
+        case .containerBatch(let count, let action, let first):
+            L10n.text("\(count) containers failed to \(L10n.text(action)). \(first.text)")
         }
     }
 }

@@ -15,10 +15,10 @@ extension ContainersViewModel {
             containers.first(where: { $0.id == id })?.isRunning == false
         }
         for id in stoppedIDs { setTransitioning(id, true) }
-        let errors = await batch(stoppedIDs) { id in
+        let errors = await batch(stoppedIDs, collecting: ResourceMessage.self) { id in
             do {
                 let response = try await docker.api.ContainerStart(path: .init(id: id))
-                if let message = response.startFailureMessage {
+                if let message = response.startFailure {
                     return message
                 }
                 await self.setContainerRunningState(id, isRunning: true)
@@ -29,11 +29,11 @@ extension ContainersViewModel {
                     "Error starting container \(id, privacy: .private): \(error.localizedDescription, privacy: .private)"
                 )
                 ErrorReporting.capture(error, domain: .container, operation: "batch_start")
-                return error.localizedDescription
+                return .verbatim(error.localizedDescription)
             }
         }
         for id in stoppedIDs { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: L10n.text("start"))
+        surfaceBatchErrors(errors, action: "start")
         await loadContainersFromDocker(docker: docker)
     }
 
@@ -47,10 +47,10 @@ extension ContainersViewModel {
             containers.first(where: { $0.id == id })?.isRunning == true
         }
         for id in runningIDs { setTransitioning(id, true) }
-        let errors = await batch(runningIDs) { id in
+        let errors = await batch(runningIDs, collecting: ResourceMessage.self) { id in
             do {
                 let response = try await docker.api.ContainerStop(path: .init(id: id))
-                if let message = response.stopFailureMessage {
+                if let message = response.stopFailure {
                     return message
                 }
                 await self.setContainerRunningState(id, isRunning: false)
@@ -61,11 +61,11 @@ extension ContainersViewModel {
                     "Error stopping container \(id, privacy: .private): \(error.localizedDescription, privacy: .private)"
                 )
                 ErrorReporting.capture(error, domain: .container, operation: "batch_stop")
-                return error.localizedDescription
+                return .verbatim(error.localizedDescription)
             }
         }
         for id in runningIDs { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: L10n.text("stop"))
+        surfaceBatchErrors(errors, action: "stop")
         await loadContainersFromDocker(docker: docker)
     }
 
@@ -76,13 +76,13 @@ extension ContainersViewModel {
             return
         }
         for id in ids { setTransitioning(id, true) }
-        let errors = await batch(ids) { id in
+        let errors = await batch(ids, collecting: ResourceMessage.self) { id in
             do {
                 let response = try await docker.api.ContainerDelete(
                     path: .init(id: id),
                     query: .init(force: true)
                 )
-                if let message = response.deleteFailureMessage {
+                if let message = response.deleteFailure {
                     return message
                 }
                 await self.removeContainerLocally(id)
@@ -93,11 +93,11 @@ extension ContainersViewModel {
                     "Error removing container \(id, privacy: .private): \(error.localizedDescription, privacy: .private)"
                 )
                 ErrorReporting.capture(error, domain: .container, operation: "batch_remove")
-                return error.localizedDescription
+                return .verbatim(error.localizedDescription)
             }
         }
         for id in ids { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: L10n.text("remove"))
+        surfaceBatchErrors(errors, action: "remove")
         NotificationCenter.default.post(name: .dockerDataChanged, object: nil)
         await loadContainersFromDocker(docker: docker)
     }
@@ -108,8 +108,15 @@ extension ContainersViewModel {
         _ ids: [String],
         _ operation: @escaping @Sendable (String) async -> String?
     ) async -> [String] {
-        await withTaskGroup(of: String?.self, returning: [String].self) { group in
-            var errors: [String] = []
+        await batch(ids, collecting: String.self, operation)
+    }
+
+    private func batch<Failure: Sendable>(
+        _ ids: [String], collecting _: Failure.Type,
+        _ operation: @escaping @Sendable (String) async -> Failure?
+    ) async -> [Failure] {
+        await withTaskGroup(of: Failure?.self, returning: [Failure].self) { group in
+            var errors: [Failure] = []
             var next = ids.startIndex
             func addTask() {
                 guard next < ids.endIndex else { return }
@@ -131,11 +138,9 @@ extension ContainersViewModel {
     /// pool — the next list refresh then failed with `getConnectionFromPoolTimeout`.
     static let batchConcurrency = 6
 
-    private func surfaceBatchErrors(_ errors: [String], action: String) {
+    private func surfaceBatchErrors(_ errors: [ResourceMessage], action: String.LocalizationValue) {
         guard let first = errors.first else { return }
-        lastError =
-            errors.count == 1
-            ? first
-            : L10n.text("\(errors.count) containers failed to \(action). \(first)")
+        operationFailure =
+            errors.count == 1 ? first : .containerBatch(count: errors.count, action: action, first: first)
     }
 }

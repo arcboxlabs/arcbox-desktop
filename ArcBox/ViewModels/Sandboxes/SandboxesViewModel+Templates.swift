@@ -42,11 +42,7 @@ extension SandboxesViewModel {
                 return
             }
             let message = reportError(error, operation: "list_templates", surface: false)
-            templatesRefreshError =
-                templatesLoadState.fail(
-                    message,
-                    retainingLoadedContent: isRefresh
-                )?.text
+            templatesRefreshFailure = templatesLoadState.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 

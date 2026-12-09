@@ -70,11 +70,7 @@ extension SandboxesViewModel {
                 return
             }
             let message = reportError(error, operation: "list", surface: false)
-            refreshError =
-                listLoadPhase.fail(
-                    message,
-                    retainingLoadedContent: isRefresh
-                )?.text
+            refreshFailure = listLoadPhase.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 
