@@ -291,7 +291,7 @@ struct NewSandboxSheet: View {
         do {
             spec.cmd = try ArgumentList.parse(command)
         } catch {
-            errorMessage = .localized("Invalid command: \(error.localizedDescription)")
+            errorMessage = .invalidCommand(error)
             return 0
         }
         spec.workingDir = workingDir.trimmingCharacters(in: .whitespaces)

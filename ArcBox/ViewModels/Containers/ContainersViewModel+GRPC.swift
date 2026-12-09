@@ -111,7 +111,7 @@ extension ContainersViewModel {
             let entrypoint = try ArgumentList.parse(options.entrypoint)
             if !entrypoint.isEmpty { config.Entrypoint = entrypoint }
         } catch {
-            operationFailure = .localized("Invalid command or entrypoint: \(error.localizedDescription)")
+            operationFailure = .invalidCommandOrEntrypoint(error)
             return nil
         }
         if !options.workingDir.isEmpty { config.WorkingDir = options.workingDir }

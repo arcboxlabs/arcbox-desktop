@@ -6,6 +6,8 @@ import Foundation
 nonisolated enum ResourceMessage: Equatable, Sendable, ExpressibleByStringLiteral {
     case localized(String.LocalizationValue)
     case verbatim(String)
+    case invalidCommand(ArgumentList.ParseError)
+    case invalidCommandOrEntrypoint(ArgumentList.ParseError)
     indirect case containerBatch(count: Int, action: String.LocalizationValue, first: ResourceMessage)
 
     init(clientError error: Error) {
@@ -23,6 +25,9 @@ nonisolated enum ResourceMessage: Equatable, Sendable, ExpressibleByStringLitera
         switch self {
         case .localized(let value): L10n.text(value)
         case .verbatim(let value): value
+        case .invalidCommand(let error): L10n.text("Invalid command: \(error.localizedDescription)")
+        case .invalidCommandOrEntrypoint(let error):
+            L10n.text("Invalid command or entrypoint: \(error.localizedDescription)")
         case .containerBatch(let count, let action, let first):
             L10n.text("\(count) containers failed to \(L10n.text(action)). \(first.text)")
         }

@@ -22,7 +22,7 @@ nonisolated enum ArgumentList {
     }
 
     /// Parses argv-style input without shell expansion or command evaluation.
-    static func parse(_ input: String) throws -> [String] {
+    static func parse(_ input: String) throws(ParseError) -> [String] {
         var arguments: [String] = []
         var argument = ""
         var quote: Character?
