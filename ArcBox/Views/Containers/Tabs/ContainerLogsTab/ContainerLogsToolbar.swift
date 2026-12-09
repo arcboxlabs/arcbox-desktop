@@ -28,7 +28,7 @@ struct ContainerLogsToolbar: View {
 
             Picker("Stream", selection: $model.streamFilter) {
                 ForEach(LogStreamFilter.allCases) { filter in
-                    Text(filter.rawValue).tag(filter)
+                    Text(L10n.display(filter.rawValue)).tag(filter)
                 }
             }
             .labelsHidden()
@@ -45,8 +45,8 @@ struct ContainerLogsToolbar: View {
                     .foregroundStyle(model.isFollowing ? AppColors.accent : AppColors.textSecondary)
             }
             .buttonStyle(.plain)
-            .help(model.isFollowing ? "Pause" : "Follow")
-            .accessibilityLabel(model.isFollowing ? "Pause following" : "Follow new output")
+            .help(model.isFollowing ? L10n.text("Pause") : L10n.text("Follow"))
+            .accessibilityLabel(model.isFollowing ? L10n.text("Pause following") : L10n.text("Follow new output"))
 
             Button {
                 model.copyLogs()

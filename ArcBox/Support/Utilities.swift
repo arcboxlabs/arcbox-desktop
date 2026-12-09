@@ -1,8 +1,11 @@
 import Foundation
 
 nonisolated enum ArgumentList {
-    static let inputHelp =
-        "Parsed as arguments, not run by a shell. Quotes preserve spaces; outside single quotes, backslash escapes the next character."
+    static var inputHelp: String {
+        L10n.text(
+            "Parsed as arguments, not run by a shell. Quotes preserve spaces; outside single quotes, backslash escapes the next character."
+        )
+    }
 
     enum ParseError: LocalizedError, Equatable {
         case danglingEscape
@@ -11,9 +14,9 @@ nonisolated enum ArgumentList {
         var errorDescription: String? {
             switch self {
             case .danglingEscape:
-                "A trailing backslash must escape a character."
+                L10n.text("A trailing backslash must escape a character.")
             case .unterminatedQuote(let quote):
-                "Missing the closing \(quote) quote."
+                L10n.text("Missing the closing \(String(quote)) quote.")
             }
         }
     }
@@ -96,8 +99,11 @@ func parseISO8601Date(_ string: String?) -> Date {
 /// `nonisolated` because this is pure formatting and its callers are not all on
 /// the main actor — file-size columns resolve off it.
 nonisolated func formattedBytes(_ count: Int64, style: ByteCountFormatStyle.Style = .file) -> String {
-    count.formatted(.byteCount(style: style, spellsOutZero: false))
+    count.formatted(.byteCount(style: style, spellsOutZero: false).locale(AppLanguage.current.locale))
 }
+
+/// List rows share a formatter for their current language.
+private let relativeTimeFormatter = RelativeDateTimeFormatter()
 
 /// Shared utility for relative time display
 func relativeTime(from date: Date) -> String {
@@ -106,18 +112,23 @@ func relativeTime(from date: Date) -> String {
     let hours = Int(interval / 3600)
     let minutes = Int(interval / 60)
 
+    var components = DateComponents()
     if days >= 30 {
-        let months = days / 30
-        return "\(months) month\(months > 1 ? "s" : "") ago"
+        components.month = -(days / 30)
     } else if days >= 7 {
-        let weeks = days / 7
-        return "\(weeks) week\(weeks > 1 ? "s" : "") ago"
+        components.weekOfMonth = -(days / 7)
     } else if days > 0 {
-        return "\(days) day\(days > 1 ? "s" : "") ago"
+        components.day = -days
     } else if hours > 0 {
-        return "\(hours) hour\(hours > 1 ? "s" : "") ago"
+        components.hour = -hours
     } else if minutes > 0 {
-        return "\(minutes) minute\(minutes > 1 ? "s" : "") ago"
+        components.minute = -minutes
+    } else {
+        return L10n.text("just now")
     }
-    return "just now"
+    let locale = AppLanguage.current.locale
+    if relativeTimeFormatter.locale != locale {
+        relativeTimeFormatter.locale = locale
+    }
+    return relativeTimeFormatter.localizedString(from: components)
 }

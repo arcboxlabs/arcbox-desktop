@@ -27,6 +27,7 @@ enum AppPreferences {
         userDefaults.register(defaults: [
             onboardingCompletedKey: false,
             onboardingInitializedKey: false,
+            AppLanguage.preferenceKey: AppLanguage.english.rawValue,
             "showInMenuBar": false,
             "updateChannel": "stable",
             "activity.containerColumns": Data(),

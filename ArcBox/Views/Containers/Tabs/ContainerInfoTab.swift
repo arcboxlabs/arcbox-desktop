@@ -22,14 +22,14 @@ struct ContainerInfoTab: View {
             VStack(alignment: .leading, spacing: 16) {
                 // Basic info section
                 VStack(spacing: 0) {
-                    InfoRow(label: "Name", value: container.name)
+                    InfoRow(label: L10n.text("Name"), value: container.name)
                     InfoRow(label: "ID", value: container.id)
-                    InfoRow(label: "Image", value: container.image)
+                    InfoRow(label: L10n.text("Image"), value: container.image)
                     InfoRow(
-                        label: "Status",
+                        label: L10n.text("Status"),
                         value: container.isRunning
-                            ? "Up \(container.uptimeDisplay)"
-                            : "Stopped"
+                            ? L10n.text("Up \(container.uptimeDisplay)")
+                            : L10n.text("Stopped")
                     )
                 }
                 .infoSectionStyle()
@@ -37,7 +37,7 @@ struct ContainerInfoTab: View {
                 // Domain & IP section
                 VStack(spacing: 0) {
                     InfoRow(
-                        label: "Domain",
+                        label: L10n.text("Domain"),
                         value: container.hostDomain,
                         link: canUseDNS ? container.domainURL(useDNS: true) : nil
                     )
@@ -45,13 +45,13 @@ struct ContainerInfoTab: View {
                         let domains = container.allDomains
                         if domains.count > 1 {
                             InfoRow(
-                                label: "Alias",
+                                label: L10n.text("Alias"),
                                 value: domains[1]
                             )
                         }
                     }
                     if let domain = container.domain {
-                        InfoRow(label: "Container Domain", value: domain)
+                        InfoRow(label: L10n.text("Container Domain"), value: domain)
                     }
                     if let ip = container.ipAddress {
                         InfoRow(label: "IP", value: ip)
@@ -62,8 +62,8 @@ struct ContainerInfoTab: View {
                 // Port Forwards section
                 if !container.ports.isEmpty {
                     InfoTableView(
-                        title: "Port Forwards",
-                        columns: ["Host Port", "Container Port", "Protocol"],
+                        title: L10n.text("Port Forwards"),
+                        columns: [L10n.text("Host Port"), L10n.text("Container Port"), L10n.text("Protocol")],
                         items: container.ports
                     ) { port in
                         HStack {
@@ -81,8 +81,8 @@ struct ContainerInfoTab: View {
                 // Mounts section
                 if !container.mounts.isEmpty {
                     InfoTableView(
-                        title: "Mounts",
-                        columns: ["Source", "Destination"],
+                        title: L10n.text("Mounts"),
+                        columns: [L10n.text("Source"), L10n.text("Destination")],
                         items: container.mounts
                     ) { mount in
                         HStack(alignment: .top) {
@@ -103,8 +103,8 @@ struct ContainerInfoTab: View {
                 // Labels section
                 if !container.labels.isEmpty {
                     InfoTableView(
-                        title: "Labels",
-                        columns: ["Key", "Value"],
+                        title: L10n.text("Labels"),
+                        columns: [L10n.text("Key"), L10n.text("Value")],
                         items: container.labels.sorted(by: { $0.key < $1.key }).map {
                             LabelEntry(key: $0.key, value: $0.value)
                         }

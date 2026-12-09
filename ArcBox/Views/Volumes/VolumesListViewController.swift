@@ -41,7 +41,7 @@ final class VolumesListViewController: NSViewController,
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
     private let placeholderView = StatePlaceholderView(
-        state: .loading(title: "Loading volumes…")
+        state: .loading(title: L10n.text("Loading volumes…"))
     )
     private let emptyStateView = CommandEmptyStateView(
         systemImage: "internaldrive",
@@ -59,12 +59,13 @@ final class VolumesListViewController: NSViewController,
         ]
     )
 
+    private var displayLocale = AppLanguage.current.locale
     private var snapshot: Snapshot?
     private var loadingTitle: String
     private var onRetry: @MainActor () -> Void
     private var onDelete: @MainActor (String) -> Void
     private var contextVolume: VolumeViewModel?
-    private var deleteAlert: NSAlert?
+    private var deleteAlert: ResourceDeleteAlert?
     private var isApplyingSelection = false
 
     init(
@@ -119,6 +120,20 @@ final class VolumesListViewController: NSViewController,
         observeAndRender()
     }
 
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        tableView.setAccessibilityLabel(L10n.text("Volumes"))
+        tableView.menu = makeContextMenu()
+        tableView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<tableView.numberOfRows),
+            columnIndexes: IndexSet(integer: 0)
+        )
+        deleteAlert?.updateLanguage()
+        if let snapshot { render(snapshot, forcePresentation: true) }
+    }
+
     func update(
         loadingTitle: String,
         onRetry: @escaping @MainActor () -> Void,
@@ -137,8 +152,8 @@ final class VolumesListViewController: NSViewController,
             }
         case .failed(let message):
             placeholderView.update(
-                .error(title: "Failed to load volumes", message: message),
-                action: .init(title: "Retry", handler: onRetry)
+                .error(title: L10n.text("Failed to load volumes"), message: message),
+                action: .init(title: L10n.text("Retry"), handler: onRetry)
             )
         default:
             break
@@ -157,7 +172,7 @@ final class VolumesListViewController: NSViewController,
         guard let item = snapshot?.rows[row] else { return nil }
         switch item {
         case .section(let title):
-            return sectionCell(title: title)
+            return sectionCell(title: L10n.display(title))
         case .volume(let volume):
             return volumeCell(volume: volume)
         }
@@ -225,11 +240,11 @@ final class VolumesListViewController: NSViewController,
         render(snapshot)
     }
 
-    private func render(_ snapshot: Snapshot) {
+    private func render(_ snapshot: Snapshot, forcePresentation: Bool = false) {
         let previous = self.snapshot
         let rowsChanged = previous?.rows != snapshot.rows
         let presentationChanged =
-            previous == nil
+            forcePresentation || previous == nil
             || previous?.loadState != snapshot.loadState
             || previous?.hasVolumes != snapshot.hasVolumes
             || (snapshot.rows.isEmpty && previous?.searchText != snapshot.searchText)
@@ -247,8 +262,8 @@ final class VolumesListViewController: NSViewController,
                 showPlaceholder(.loading(title: loadingTitle))
             case .failed(let message):
                 showPlaceholder(
-                    .error(title: "Failed to load volumes", message: message),
-                    action: .init(title: "Retry", handler: onRetry)
+                    .error(title: L10n.text("Failed to load volumes"), message: message),
+                    action: .init(title: L10n.text("Retry"), handler: onRetry)
                 )
             case .loaded where !snapshot.hasVolumes:
                 placeholderView.isHidden = true
@@ -258,8 +273,8 @@ final class VolumesListViewController: NSViewController,
                 showPlaceholder(
                     .empty(
                         systemImage: "magnifyingglass",
-                        title: "No Results",
-                        message: "No volumes match “\(snapshot.searchText)”."
+                        title: L10n.text("No Results"),
+                        message: L10n.text("No volumes match “\(snapshot.searchText)”.")
                     )
                 )
             case .loaded:
@@ -299,7 +314,7 @@ final class VolumesListViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Volumes")
+        tableView.setAccessibilityLabel(L10n.text("Volumes"))
         tableView.menu = makeContextMenu()
 
         scrollView.documentView = tableView
@@ -313,13 +328,13 @@ final class VolumesListViewController: NSViewController,
         menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(
-            withTitle: "Copy Name",
+            withTitle: L10n.text("Copy Name"),
             action: #selector(copyVolumeName),
             keyEquivalent: ""
         ).target = self
         menu.addItem(.separator())
         let deleteItem = menu.addItem(
-            withTitle: "Delete",
+            withTitle: L10n.text("Delete"),
             action: #selector(deleteContextVolume),
             keyEquivalent: ""
         )
@@ -421,13 +436,10 @@ final class VolumesListViewController: NSViewController,
 
     private func confirmDelete(_ volume: VolumeViewModel) {
         guard deleteAlert == nil, let window = view.window else { return }
-        let alert = NSAlert()
-        alert.messageText = "Delete Volume?"
-        alert.informativeText =
-            "Are you sure you want to delete volume “\(volume.name)”? This action cannot be undone."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let alert = ResourceDeleteAlert(
+            title: "Delete Volume?",
+            message: "Are you sure you want to delete volume “\(volume.name)”? This action cannot be undone."
+        )
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
@@ -482,8 +494,8 @@ private final class VolumeTableCellView: NSTableCellView, ResourceListActionDisp
         deleteButton.isHidden = true
         deleteButton.target = self
         deleteButton.action = #selector(deletePressed)
-        deleteButton.toolTip = "Delete volume"
-        deleteButton.setAccessibilityLabel("Delete volume")
+        deleteButton.toolTip = L10n.text("Delete volume")
+        deleteButton.setAccessibilityLabel(L10n.text("Delete volume"))
 
         let content = NSStackView(views: [iconBox, labels, deleteButton])
         content.orientation = .horizontal
@@ -538,9 +550,10 @@ private final class VolumeTableCellView: NSTableCellView, ResourceListActionDisp
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(
-            "\(volume.name), \(volume.sizeDisplay), \(volume.inUse ? "In Use" : "Unused")"
+            L10n.text(
+                "\(volume.name), \(volume.sizeDisplay), \(volume.inUse ? L10n.text("In Use") : L10n.text("Unused"))")
         )
-        deleteButton.setAccessibilityLabel("Delete \(volume.name)")
+        deleteButton.setAccessibilityLabel(L10n.text("Delete \(volume.name)"))
     }
 
     func setShowsActions(_ showsActions: Bool) {

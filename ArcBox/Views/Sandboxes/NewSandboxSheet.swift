@@ -10,8 +10,8 @@ enum SandboxNetworkMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .enabled: "Enabled (default)"
-        case .none: "None"
+        case .enabled: L10n.text("Enabled (default)")
+        case .none: L10n.text("None")
         }
     }
 
@@ -32,7 +32,15 @@ struct NewSandboxSheet: View {
     @Environment(ImagesViewModel.self) private var imagesVM
 
     @State private var isCreating = false
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
+    @State private var partialCreation: (created: Int, requested: Int)?
+
+    private var failureText: String? {
+        guard let errorMessage else { return nil }
+        guard let partialCreation else { return errorMessage.text }
+        return L10n.text(
+            "Created \(partialCreation.created) of \(partialCreation.requested) sandboxes. \(errorMessage.text)")
+    }
 
     // Count
     @State private var count: Int = 1
@@ -111,7 +119,7 @@ struct NewSandboxSheet: View {
                     // A failed catalog load otherwise reads as a catalog with
                     // no templates in it.
                     if case .failed(let message) = vm.templatesLoadState {
-                        Text("Templates unavailable: \(message)")
+                        Text("Templates unavailable: \(message.text)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else if let selectedTemplate {
@@ -162,7 +170,7 @@ struct NewSandboxSheet: View {
 
                 Section("Lifecycle") {
                     Stepper(
-                        "TTL: \(ttlSeconds == 0 ? "No limit" : "\(ttlSeconds)s")",
+                        "TTL: \(ttlSeconds == 0 ? L10n.text("No limit") : L10n.text("\(ttlSeconds)s"))",
                         value: $ttlSeconds, in: 0...86400, step: 60)
                 }
             }
@@ -171,7 +179,7 @@ struct NewSandboxSheet: View {
 
             // Footer buttons
             HStack {
-                SheetErrorMessage(message: errorMessage)
+                SheetErrorMessage(message: failureText)
 
                 Spacer()
 
@@ -185,6 +193,7 @@ struct NewSandboxSheet: View {
                     let requestedCount = count
                     isCreating = true
                     errorMessage = nil
+                    partialCreation = nil
                     Task {
                         let createdCount = await createSandboxes(count: requestedCount)
                         isCreating = false
@@ -232,20 +241,20 @@ struct NewSandboxSheet: View {
 
     /// What an unset resource resolves to, which depends on the source.
     private var defaultsLabel: String {
-        selectedTemplate == nil ? "Default" : "Template default"
+        selectedTemplate == nil ? L10n.text("Default") : L10n.text("Template default")
     }
 
     private var commandPrompt: String {
         guard let selectedTemplate, !selectedTemplate.defaultCmd.isEmpty else {
-            return "empty = boot to ready"
+            return L10n.text("empty = boot to ready")
         }
-        return "empty = \(selectedTemplate.defaultCmd.joined(separator: " "))"
+        return L10n.text("empty = \(selectedTemplate.defaultCmd.joined(separator: " "))")
     }
 
     private func templateLabel(_ template: SandboxTemplateViewModel) -> String {
         var label = "\(template.name):\(template.displayVersion)"
         if template.isWarm {
-            label += " · warm"
+            label += L10n.text(" · warm")
         }
         return label
     }
@@ -256,21 +265,21 @@ struct NewSandboxSheet: View {
         var parts: [String] = []
         parts.append(
             template.isWarm
-                ? "Restores from a pre-warmed snapshot." : "Cold boot from the built rootfs."
+                ? L10n.text("Restores from a pre-warmed snapshot.") : L10n.text("Cold boot from the built rootfs.")
         )
         if !template.exposedPorts.isEmpty {
             let ports = template.exposedPorts.map(String.init).joined(separator: ", ")
-            parts.append("Serves on \(ports).")
+            parts.append(L10n.text("Serves on \(ports)."))
         }
         if template.isDraft {
-            parts.append("Unpublished draft.")
+            parts.append(L10n.text("Unpublished draft."))
         }
         return parts.joined(separator: " ")
     }
 
     private func createSandboxes(count requestedCount: Int) async -> Int {
         guard client != nil else {
-            errorMessage = "ArcBox daemon is unavailable."
+            errorMessage = .localized("ArcBox daemon is unavailable.")
             return 0
         }
 
@@ -282,7 +291,7 @@ struct NewSandboxSheet: View {
         do {
             spec.cmd = try ArgumentList.parse(command)
         } catch {
-            errorMessage = "Invalid command: \(error.localizedDescription)"
+            errorMessage = .localized("Invalid command: \(error.localizedDescription)")
             return 0
         }
         spec.workingDir = workingDir.trimmingCharacters(in: .whitespaces)
@@ -294,14 +303,10 @@ struct NewSandboxSheet: View {
         for _ in 0..<requestedCount {
             let id = await vm.createSandbox(spec, client: client)
             guard id != nil else {
-                let failure = vm.lastError ?? "Sandbox creation failed."
+                let failure = vm.operationFailure ?? .localized("Sandbox creation failed.")
                 vm.clearError()
-                if createdCount == 0 {
-                    errorMessage = failure
-                } else {
-                    errorMessage =
-                        "Created \(createdCount) of \(requestedCount) sandboxes. \(failure)"
-                }
+                errorMessage = failure
+                if createdCount > 0 { partialCreation = (created: createdCount, requested: requestedCount) }
                 return createdCount
             }
             createdCount += 1

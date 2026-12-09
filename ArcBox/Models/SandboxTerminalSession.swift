@@ -15,7 +15,7 @@ class SandboxTerminalSession {
         case connecting
         case connected
         case disconnected
-        case error(String)
+        case error(ResourceMessage)
     }
 
     private enum ControlEvent: Sendable {
@@ -50,18 +50,20 @@ class SandboxTerminalSession {
         case stdinOffsetRegressed
         case stdinDidNotAdvance
 
-        var errorDescription: String? {
+        var errorDescription: String? { message.text }
+
+        var message: ResourceMessage {
             switch self {
             case .attachEndedEarly:
-                "The terminal output stream ended before the execution exited."
+                .localized("The terminal output stream ended before the execution exited.")
             case .cleanupTimedOut:
-                "The previous terminal is still closing. Try again after ArcBox reconnects."
+                .localized("The previous terminal is still closing. Try again after ArcBox reconnects.")
             case .executionFailed(let message):
-                message
+                .verbatim(message)
             case .stdinOffsetRegressed:
-                "The sandbox reported an invalid stdin offset."
+                .localized("The sandbox reported an invalid stdin offset.")
             case .stdinDidNotAdvance:
-                "The sandbox did not accept terminal input."
+                .localized("The sandbox did not accept terminal input.")
             }
         }
     }
@@ -119,7 +121,7 @@ class SandboxTerminalSession {
                     self.controlContinuation?.finish()
                     self.controlContinuation = nil
                     self.sessionTask = nil
-                    self.state = .error(TerminalProtocolError.cleanupTimedOut.localizedDescription)
+                    self.state = .error(TerminalProtocolError.cleanupTimedOut.message)
                     return
                 }
             }
@@ -242,7 +244,7 @@ class SandboxTerminalSession {
             controlContinuation = nil
             activeContext = nil
             sessionTask = nil
-            state = .error(ArcBoxClient.userMessage(for: error))
+            state = .error((error as? TerminalProtocolError)?.message ?? ResourceMessage(clientError: error))
             beginCleanup {
                 await self.terminateExecution(context)
             }

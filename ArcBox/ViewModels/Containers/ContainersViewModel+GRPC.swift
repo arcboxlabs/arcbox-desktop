@@ -100,7 +100,7 @@ extension ContainersViewModel {
         docker: DockerClient?
     ) async -> String? {
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return nil
         }
         var config = Components.Schemas.ContainerConfig()
@@ -111,7 +111,7 @@ extension ContainersViewModel {
             let entrypoint = try ArgumentList.parse(options.entrypoint)
             if !entrypoint.isEmpty { config.Entrypoint = entrypoint }
         } catch {
-            lastError = "Invalid command or entrypoint: \(error.localizedDescription)"
+            operationFailure = .localized("Invalid command or entrypoint: \(error.localizedDescription)")
             return nil
         }
         if !options.workingDir.isEmpty { config.WorkingDir = options.workingDir }
@@ -159,19 +159,21 @@ extension ContainersViewModel {
                 }
             case .badRequest(let err):
                 Log.container.error("Bad request creating container: \(String(describing: err), privacy: .private)")
-                lastError = "Invalid container configuration."
+                operationFailure = .localized("Invalid container configuration.")
             case .notFound(let err):
                 Log.container.error("Image not found: \(String(describing: err), privacy: .private)")
-                lastError = "Image not found. Pull it first."
+                operationFailure = .localized("Image not found. Pull it first.")
             case .conflict(let err):
                 Log.container.error("Container name conflict: \(String(describing: err), privacy: .private)")
-                lastError = "A container with that name already exists."
+                operationFailure = .localized("A container with that name already exists.")
             case .internalServerError(let err):
                 Log.container.error("Server error creating container: \(String(describing: err), privacy: .private)")
-                lastError = (try? err.body.json.message) ?? "Docker failed to create the container."
+                operationFailure =
+                    (try? err.body.json.message).map(ResourceMessage.verbatim)
+                    ?? .localized("Docker failed to create the container.")
             case .undocumented(let statusCode, _):
                 Log.container.error("Unexpected status \(statusCode, privacy: .public) creating container")
-                lastError = "Unexpected response status \(statusCode)."
+                operationFailure = .localized("Unexpected response status \(statusCode).")
             }
         } catch {
             Log.container.error("Error creating container: \(String(describing: error), privacy: .private)")

@@ -1,4 +1,5 @@
 import ArcBoxClient
+import Foundation
 
 /// Keep an incident across reconnects. Only a current healthy observation ends the incident.
 struct StorageNotificationRules {
@@ -20,7 +21,7 @@ struct StorageNotificationRules {
         guard hasNewFailure, let message = health.writeFailureMessage else { return nil }
         return AppNotification(
             identifier: "runtime.storage",
-            title: "Runtime storage needs attention",
+            title: L10n.text("Runtime storage needs attention"),
             body: message,
             destination: .main,
             category: .daemonHealth

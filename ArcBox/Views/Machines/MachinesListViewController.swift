@@ -12,7 +12,8 @@ final class MachinesListViewController: NSViewController,
     }
 
     private struct Snapshot: Equatable {
-        let loadState: LoadPhase
+        let language = AppLanguage.current
+        let loadState: ListLoadPhase<ResourceMessage>
         let hasMachines: Bool
         let rows: [Row]
         let searchText: String
@@ -50,6 +51,7 @@ final class MachinesListViewController: NSViewController,
     private var onToggle: @MainActor (String) -> Void
     private var onDelete: @MainActor (String) -> Void
     private var deleteAlert: NSAlert?
+    private var deleteTargetName: String?
     private var isApplyingSelection = false
 
     init(
@@ -120,7 +122,7 @@ final class MachinesListViewController: NSViewController,
         self.onDelete = onDelete
         guard let snapshot, isViewLoaded else { return }
         if case .failed(let message) = snapshot.loadState {
-            errorStateView.update(message: message, onRetry: onRetry)
+            errorStateView.update(message: message.text, onRetry: onRetry)
         }
     }
 
@@ -136,7 +138,7 @@ final class MachinesListViewController: NSViewController,
         guard let item = snapshot?.rows[row] else { return nil }
         switch item {
         case .section(let title):
-            return sectionCell(title: title)
+            return sectionCell(title: L10n.display(title))
         case .machine(let machine):
             return machineCell(machine: machine)
         }
@@ -194,7 +196,15 @@ final class MachinesListViewController: NSViewController,
 
     private func render(_ snapshot: Snapshot) {
         let previous = self.snapshot
-        let rowsChanged = previous?.rows != snapshot.rows
+        let languageChanged = previous?.language != snapshot.language
+        let rowsChanged = languageChanged || previous?.rows != snapshot.rows
+        if languageChanged {
+            emptyStateView.updateLanguage()
+            tableView.setAccessibilityLabel(L10n.text("Machines"))
+            if let deleteAlert, let deleteTargetName {
+                localizeDeleteAlert(deleteAlert, name: deleteTargetName)
+            }
+        }
         let presentationChanged =
             previous == nil
             || previous?.loadState != snapshot.loadState
@@ -213,7 +223,7 @@ final class MachinesListViewController: NSViewController,
             case .waiting, .loading:
                 showPlaceholder(.loading(title: "Loading machines…"))
             case .failed(let message):
-                showError(message)
+                showError(message.text)
             case .loaded where !snapshot.hasMachines:
                 showEmptyState()
             case .loaded where snapshot.rows.isEmpty:
@@ -221,7 +231,7 @@ final class MachinesListViewController: NSViewController,
                     .empty(
                         systemImage: "magnifyingglass",
                         title: "No Results",
-                        message: "No machines match “\(snapshot.searchText)”."
+                        message: L10n.text("No machines match “\(snapshot.searchText)”.")
                     )
                 )
             case .loaded:
@@ -278,7 +288,6 @@ final class MachinesListViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Machines")
 
         scrollView.documentView = tableView
         scrollView.drawsBackground = false
@@ -359,15 +368,16 @@ final class MachinesListViewController: NSViewController,
         }
 
         let alert = NSAlert()
-        alert.messageText = "Delete Machine “\(machine.name)”?"
-        alert.informativeText = "This permanently deletes the machine and its data disk."
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "").hasDestructiveAction = true
+        alert.addButton(withTitle: "")
+        localizeDeleteAlert(alert, name: machine.name)
+        deleteTargetName = machine.name
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
             deleteAlert = nil
+            deleteTargetName = nil
             guard
                 response == .alertFirstButtonReturn,
                 let machine = currentMachine(id: id),
@@ -377,6 +387,13 @@ final class MachinesListViewController: NSViewController,
             }
             onDelete(id)
         }
+    }
+
+    private func localizeDeleteAlert(_ alert: NSAlert, name: String) {
+        alert.messageText = L10n.text("Delete Machine “\(name)”?")
+        alert.informativeText = L10n.text("This permanently deletes the machine and its data disk.")
+        alert.buttons[0].title = L10n.text("Delete")
+        alert.buttons[1].title = L10n.text("Cancel")
     }
 
     private func applySelection(_ selectedID: String?) {
@@ -579,7 +596,7 @@ private final class MachineTableCellView: NSTableCellView, ResourceListActionDis
         onDelete: @escaping @MainActor () -> Void
     ) {
         nameLabel.stringValue = machine.name
-        detailLabel.stringValue = "\(machine.distro.version), \(machine.cpuCores) cores"
+        detailLabel.stringValue = L10n.text("\(machine.distro.version), \(machine.cpuCores) cores")
         iconColor =
             machine.isRunning
             ? Self.color(for: machine.distro.name)
@@ -590,19 +607,19 @@ private final class MachineTableCellView: NSTableCellView, ResourceListActionDis
             systemSymbolName: machine.isRunning ? "stop.fill" : "play.fill",
             accessibilityDescription: nil
         )
-        toggleButton.toolTip = machine.isRunning ? "Stop machine" : "Start machine"
+        toggleButton.toolTip = machine.isRunning ? L10n.text("Stop machine") : L10n.text("Start machine")
         toggleButton.setAccessibilityLabel(
-            "\(machine.isRunning ? "Stop" : "Start") \(machine.name)"
+            machine.isRunning ? L10n.text("Stop \(machine.name)") : L10n.text("Start \(machine.name)")
         )
-        deleteButton.toolTip = "Delete machine"
-        deleteButton.setAccessibilityLabel("Delete \(machine.name)")
+        deleteButton.toolTip = L10n.text("Delete machine")
+        deleteButton.setAccessibilityLabel(L10n.text("Delete \(machine.name)"))
 
         isBusy = machine.isBusy
         busyIndicator.isHidden = !machine.isBusy
         toggleButton.isEnabled = !machine.isBusy
         deleteButton.isEnabled = !machine.isBusy
         if machine.isBusy {
-            busyIndicator.setAccessibilityLabel("Updating \(machine.name)")
+            busyIndicator.setAccessibilityLabel(L10n.text("Updating \(machine.name)"))
             busyIndicator.startAnimation(nil)
             self.onToggle = nil
             self.onDelete = nil
@@ -616,8 +633,9 @@ private final class MachineTableCellView: NSTableCellView, ResourceListActionDis
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(
-            "\(machine.name), \(machine.distro.displayName) \(machine.distro.version), "
-                + "\(machine.cpuCores) cores, \(machine.state.label)"
+            L10n.text(
+                "\(machine.name), \(machine.distro.displayName) \(machine.distro.version), \(machine.cpuCores) cores, \(machine.state.label)"
+            )
         )
         updateColors()
     }

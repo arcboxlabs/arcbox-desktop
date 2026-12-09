@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// Main application state
@@ -16,6 +17,42 @@ class AppViewModel {
         }
     }
 
+    struct DockerContextFailure {
+        let retry: DockerContextRetry
+        let underlyingError: any Error
+
+        var message: String {
+            switch retry {
+            case .lifecycle:
+                L10n.text(
+                    """
+                    The Docker context was not updated: \(underlyingError.localizedDescription) \
+                    Check that the Docker CLI is installed and ~/.docker/config.json is writable, then try again.
+                    """)
+            case .preference:
+                L10n.text(
+                    """
+                    The Docker context setting was not changed: \(underlyingError.localizedDescription) \
+                    Check that the Docker CLI is installed and ~/.docker/config.json is writable, then try again.
+                    """)
+            }
+        }
+    }
+
+    enum DeepLinkFailure {
+        case resourceNotFound(id: String, section: NavItem)
+        case unsupportedResourceID(section: NavItem)
+
+        var message: String {
+            switch self {
+            case .resourceNotFound(let id, let section):
+                L10n.text("Resource “\(id)” wasn’t found in \(section.label).")
+            case .unsupportedResourceID(let section):
+                L10n.text("\(section.label) links don’t support resource IDs.")
+            }
+        }
+    }
+
     struct ResourceDeepLink: Equatable {
         let section: NavItem
         let id: String
@@ -26,9 +63,9 @@ class AppViewModel {
     /// Selected Settings tab, shared by the coordinator and Settings window.
     var settingsTab: SettingsTab? = .general
     var pendingResourceDeepLink: ResourceDeepLink?
-    var deepLinkError: String?
-    var dockerContextError: String?
-    var dockerContextRetry: DockerContextRetry?
+    var deepLinkFailure: DeepLinkFailure?
+    var deepLinkError: String? { deepLinkFailure?.message }
+    var dockerContextFailure: DockerContextFailure?
 
     func navigate(to item: NavItem) {
         currentNav = item
@@ -40,12 +77,12 @@ class AppViewModel {
             id: id,
             requestedAt: ContinuousClock().now
         )
-        deepLinkError = nil
+        deepLinkFailure = nil
     }
 
     func clearResourceDeepLink() {
         pendingResourceDeepLink = nil
-        deepLinkError = nil
+        deepLinkFailure = nil
     }
 
     @discardableResult
@@ -60,7 +97,7 @@ class AppViewModel {
             return request
         }
         pendingResourceDeepLink = nil
-        deepLinkError = "Resource “\(request.id)” wasn’t found in \(request.section.label)."
+        deepLinkFailure = .resourceNotFound(id: request.id, section: request.section)
         return nil
     }
 }

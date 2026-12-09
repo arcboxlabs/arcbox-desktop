@@ -33,7 +33,7 @@ struct SandboxSnapshotsTab: View {
         }
         .errorToast(message: Bindable(vm).snapshotsRefreshError)
         .confirmationDialog(
-            "Delete Snapshot",
+            L10n.text("Delete Snapshot"),
             isPresented: Binding(
                 get: { snapshotToDelete != nil },
                 set: { if !$0 { snapshotToDelete = nil } }
@@ -53,7 +53,7 @@ struct SandboxSnapshotsTab: View {
             Text("This snapshot and its on-disk data will be permanently removed.")
         }
         .alert(
-            "Promote to Template",
+            L10n.text("Promote to Template"),
             isPresented: Binding(
                 get: { snapshotToPromote != nil },
                 set: { if !$0 { snapshotToPromote = nil } }
@@ -93,8 +93,8 @@ struct SandboxSnapshotsTab: View {
                 )
                 .help(
                     sandbox.state.isAcceptingCommands
-                        ? "Pause, snapshot, and resume this sandbox"
-                        : "Sandbox must be ready to checkpoint")
+                        ? L10n.text("Pause, snapshot, and resume this sandbox")
+                        : L10n.text("Sandbox must be ready to checkpoint"))
 
             Spacer()
 
@@ -102,7 +102,12 @@ struct SandboxSnapshotsTab: View {
                 .toggleStyle(.checkbox)
                 .font(.system(size: 12))
                 .help(
-                    "Assign a new TAP/IP to the restored sandbox. Required to restore while the origin is running; needs Firecracker ≥ 1.12 guest assets."
+                    L10n.text(
+                        """
+                        Assign a new TAP/IP to the restored sandbox. \
+                        Required to restore while the origin is running; needs Firecracker ≥ 1.12 guest assets.
+                        """
+                    )
                 )
 
             Button(action: refresh) {
@@ -121,18 +126,18 @@ struct SandboxSnapshotsTab: View {
     @ViewBuilder
     private var content: some View {
         if vm.snapshotsSandboxID != sandbox.id {
-            loadingPlaceholder("Preparing snapshots…")
+            loadingPlaceholder(L10n.text("Preparing snapshots…"))
         } else {
             switch vm.snapshotsLoadState {
             case .waiting:
-                loadingPlaceholder("Waiting for ArcBox daemon…")
+                loadingPlaceholder(L10n.text("Waiting for ArcBox daemon…"))
             case .loading:
-                loadingPlaceholder("Loading snapshots…")
+                loadingPlaceholder(L10n.text("Loading snapshots…"))
             case .failed(let message):
                 ContentUnavailableView {
                     Label("Couldn’t Load Snapshots", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(message)
+                    Text(message.text)
                 } actions: {
                     Button("Retry", action: refresh)
                         .disabled(client == nil)

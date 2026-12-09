@@ -26,7 +26,7 @@ struct NetworksListView: View {
             } else {
                 NetworksListControllerView(
                     viewModel: vm,
-                    loadingTitle: "Loading networks…",
+                    loadingTitle: L10n.text("Loading networks…"),
                     onRetry: {
                         Task { await vm.loadNetworks(docker: docker) }
                     },
@@ -36,7 +36,7 @@ struct NetworksListView: View {
                 )
             }
         }
-        .navigationTitle("Networks")
+        .navigationTitle(L10n.text("Networks"))
         .navigationSubtitle(listSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -88,24 +88,24 @@ struct NetworksListView: View {
 
     private var listSubtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         guard daemonManager.isDockerReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard docker != nil else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         return switch vm.loadState {
         case .waiting, .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         case .loaded:
-            "\(vm.networkCount) total"
+            L10n.text("\(vm.networkCount) total")
         }
     }
 }
@@ -127,8 +127,9 @@ private struct NetworksListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: NetworksListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             loadingTitle: loadingTitle,
             onRetry: onRetry,

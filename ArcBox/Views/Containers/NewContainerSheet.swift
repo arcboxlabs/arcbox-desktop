@@ -31,7 +31,7 @@ struct NewContainerSheet: View {
     /// Copied out of the view model rather than observed: the list behind this sheet has an
     /// `.errorToast` on the same `lastError`, and the toast clears it after four seconds even
     /// though it is hidden — which would wipe this message while the form is still open.
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
 
     // Basic settings
     @State private var image = ""
@@ -100,14 +100,14 @@ struct NewContainerSheet: View {
                     TextField("Image", text: $image, prompt: Text("e.g. alpine:latest"))
                     Picker("Platform", selection: $platform) {
                         ForEach(ContainerPlatform.allCases) { p in
-                            Text(p.rawValue).tag(p)
+                            Text(L10n.display(p.rawValue)).tag(p)
                         }
                     }
                     TextField("Name", text: $name, prompt: Text("default"))
                     Toggle("Remove after stop", isOn: $removeAfterStop)
                     Picker("Restart policy", selection: $restartPolicy) {
                         ForEach(RestartPolicy.allCases) { p in
-                            Text(p.rawValue).tag(p)
+                            Text(L10n.display(p.rawValue)).tag(p)
                         }
                     }
                 }
@@ -149,7 +149,7 @@ struct NewContainerSheet: View {
 
             // Footer buttons
             HStack {
-                SheetErrorMessage(message: errorMessage)
+                SheetErrorMessage(message: errorMessage?.text)
 
                 Spacer()
 
@@ -168,12 +168,12 @@ struct NewContainerSheet: View {
                             docker: docker
                         )
                         isCreating = false
-                        if id != nil { dismiss() } else { errorMessage = vm.lastError }
+                        if id != nil { dismiss() } else { errorMessage = vm.operationFailure }
                     }
                 }
                 .disabled(isCreating || imageIsEmpty || pendingStartID != nil)
 
-                Button(pendingStartID == nil ? "Create & Start" : "Retry Start") {
+                Button(pendingStartID == nil ? L10n.text("Create & Start") : L10n.text("Retry Start")) {
                     errorMessage = nil
                     isCreating = true
                     Task {
@@ -203,7 +203,7 @@ struct NewContainerSheet: View {
             id = createdID
         } else {
             isCreating = false
-            errorMessage = vm.lastError
+            errorMessage = vm.operationFailure
             return
         }
 
@@ -212,7 +212,7 @@ struct NewContainerSheet: View {
         if started {
             dismiss()
         } else {
-            errorMessage = vm.lastError
+            errorMessage = vm.operationFailure
         }
     }
 }

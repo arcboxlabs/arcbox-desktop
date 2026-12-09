@@ -10,7 +10,7 @@ extension AboutViewController {
         button.identifier = NSUserInterfaceItemIdentifier(url)
         button.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
         button.imagePosition = .imageLeading
-        button.toolTip = "Open \(title) in your browser"
+        button.toolTip = L10n.text("Open \(title) in your browser")
         button.setAccessibilityHelp(button.toolTip)
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
         return button

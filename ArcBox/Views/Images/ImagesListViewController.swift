@@ -42,7 +42,7 @@ final class ImagesListViewController: NSViewController,
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
     private let placeholderView = StatePlaceholderView(
-        state: .loading(title: "Loading images…")
+        state: .loading(title: L10n.text("Loading images…"))
     )
     private let emptyStateView = CommandEmptyStateView(
         systemImage: "circle.circle",
@@ -64,12 +64,13 @@ final class ImagesListViewController: NSViewController,
         ]
     )
 
+    private var displayLocale = AppLanguage.current.locale
     private var snapshot: Snapshot?
     private var loadingTitle: String
     private var onRetry: @MainActor () -> Void
     private var onDelete: @MainActor (String) -> Void
     private var contextImage: ImageViewModel?
-    private var deleteAlert: NSAlert?
+    private var deleteAlert: ResourceDeleteAlert?
     private var isApplyingSelection = false
 
     init(
@@ -124,6 +125,20 @@ final class ImagesListViewController: NSViewController,
         observeAndRender()
     }
 
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        tableView.setAccessibilityLabel(L10n.text("Images"))
+        tableView.menu = makeContextMenu()
+        tableView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<tableView.numberOfRows),
+            columnIndexes: IndexSet(integer: 0)
+        )
+        deleteAlert?.updateLanguage()
+        if let snapshot { render(snapshot, forcePresentation: true) }
+    }
+
     func update(
         loadingTitle: String,
         onRetry: @escaping @MainActor () -> Void,
@@ -142,8 +157,8 @@ final class ImagesListViewController: NSViewController,
             }
         case .failed(let message):
             placeholderView.update(
-                .error(title: "Failed to load images", message: message),
-                action: .init(title: "Retry", handler: onRetry)
+                .error(title: L10n.text("Failed to load images"), message: message),
+                action: .init(title: L10n.text("Retry"), handler: onRetry)
             )
         default:
             break
@@ -162,7 +177,7 @@ final class ImagesListViewController: NSViewController,
         guard let item = snapshot?.rows[row] else { return nil }
         switch item {
         case .section(let title):
-            return sectionCell(title: title)
+            return sectionCell(title: L10n.display(title))
         case .image(let image):
             return imageCell(image: image)
         }
@@ -217,9 +232,9 @@ final class ImagesListViewController: NSViewController,
             )
         }
         let canCopy = contextImage != nil
-        menu.item(withTitle: "Copy Name")?.isEnabled = canCopy
-        menu.item(withTitle: "Copy ID")?.isEnabled = canCopy
-        menu.item(withTitle: "Delete")?.isEnabled = contextImage?.canDelete ?? false
+        menu.item(withTitle: L10n.text("Copy Name"))?.isEnabled = canCopy
+        menu.item(withTitle: L10n.text("Copy ID"))?.isEnabled = canCopy
+        menu.item(withTitle: L10n.text("Delete"))?.isEnabled = contextImage?.canDelete ?? false
     }
 
     private func observeAndRender() {
@@ -233,11 +248,11 @@ final class ImagesListViewController: NSViewController,
         render(snapshot)
     }
 
-    private func render(_ snapshot: Snapshot) {
+    private func render(_ snapshot: Snapshot, forcePresentation: Bool = false) {
         let previous = self.snapshot
         let rowsChanged = previous?.rows != snapshot.rows
         let presentationChanged =
-            previous == nil
+            forcePresentation || previous == nil
             || previous?.loadState != snapshot.loadState
             || previous?.hasImages != snapshot.hasImages
             || (snapshot.rows.isEmpty && previous?.searchText != snapshot.searchText)
@@ -255,8 +270,8 @@ final class ImagesListViewController: NSViewController,
                 showPlaceholder(.loading(title: loadingTitle))
             case .failed(let message):
                 showPlaceholder(
-                    .error(title: "Failed to load images", message: message),
-                    action: .init(title: "Retry", handler: onRetry)
+                    .error(title: L10n.text("Failed to load images"), message: message),
+                    action: .init(title: L10n.text("Retry"), handler: onRetry)
                 )
             case .loaded where !snapshot.hasImages:
                 placeholderView.isHidden = true
@@ -266,8 +281,8 @@ final class ImagesListViewController: NSViewController,
                 showPlaceholder(
                     .empty(
                         systemImage: "magnifyingglass",
-                        title: "No Results",
-                        message: "No images match “\(snapshot.searchText)”."
+                        title: L10n.text("No Results"),
+                        message: L10n.text("No images match “\(snapshot.searchText)”.")
                     )
                 )
             case .loaded:
@@ -307,7 +322,7 @@ final class ImagesListViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Images")
+        tableView.setAccessibilityLabel(L10n.text("Images"))
         tableView.menu = makeContextMenu()
 
         scrollView.documentView = tableView
@@ -321,18 +336,18 @@ final class ImagesListViewController: NSViewController,
         menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(
-            withTitle: "Copy Name",
+            withTitle: L10n.text("Copy Name"),
             action: #selector(copyImageName),
             keyEquivalent: ""
         ).target = self
         menu.addItem(
-            withTitle: "Copy ID",
+            withTitle: L10n.text("Copy ID"),
             action: #selector(copyImageID),
             keyEquivalent: ""
         ).target = self
         menu.addItem(.separator())
         let deleteItem = menu.addItem(
-            withTitle: "Delete",
+            withTitle: L10n.text("Delete"),
             action: #selector(deleteContextImage),
             keyEquivalent: ""
         )
@@ -448,13 +463,10 @@ final class ImagesListViewController: NSViewController,
             return
         }
 
-        let alert = NSAlert()
-        alert.messageText = "Delete Image?"
-        alert.informativeText =
-            "Are you sure you want to delete “\(image.fullName)”? This action cannot be undone."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let alert = ResourceDeleteAlert(
+            title: "Delete Image?",
+            message: "Are you sure you want to delete “\(image.fullName)”? This action cannot be undone."
+        )
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
@@ -614,8 +626,8 @@ private final class ImageTableCellView: NSTableCellView, ResourceListActionDispl
         detailLabel.stringValue = "\(image.sizeDisplay), \(image.createdAgo)"
         canDelete = image.canDelete
         deleteButton.isEnabled = image.canDelete
-        deleteButton.toolTip = image.canDelete ? "Delete image" : nil
-        deleteButton.setAccessibilityLabel("Delete \(image.fullName)")
+        deleteButton.toolTip = image.canDelete ? L10n.text("Delete image") : nil
+        deleteButton.setAccessibilityLabel(L10n.text("Delete \(image.fullName)"))
         self.onDelete = image.canDelete ? onDelete : nil
         updateActionVisibility()
 
@@ -628,7 +640,7 @@ private final class ImageTableCellView: NSTableCellView, ResourceListActionDispl
                 image.fullName,
                 image.architecture == "amd64" ? "amd64" : nil,
                 image.sizeDisplay,
-                image.inUse ? "In Use" : "Unused",
+                image.inUse ? L10n.text("In Use") : L10n.text("Unused"),
             ].compactMap { $0 }.joined(separator: ", ")
         )
         updateColors()

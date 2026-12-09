@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 
 @MainActor
@@ -25,8 +26,17 @@ final class CommandEmptyStateView: NSHostingView<CommandEmptyStateContent> {
         sizingOptions = []
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        setAccessibilityLabel(title)
-        setAccessibilityHelp(prompt)
+        observeLanguage()
+    }
+
+    private func observeLanguage() {
+        let refresh: @MainActor @Sendable () -> Void = { [weak self] in self?.observeLanguage() }
+        withObservationTracking {
+            setAccessibilityLabel(L10n.display(rootView.title))
+            setAccessibilityHelp(L10n.display(rootView.prompt))
+        } onChange: {
+            Task { await refresh() }
+        }
     }
 
     @available(*, unavailable)
@@ -49,7 +59,7 @@ struct CommandEmptyStateContent: View {
     var body: some View {
         EmptyStateView(icon: systemImage, title: title) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(prompt)
+                Text(L10n.display(prompt))
                     .font(.system(size: 11))
                     .foregroundStyle(AppColors.textSecondary)
 

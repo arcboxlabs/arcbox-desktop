@@ -30,7 +30,7 @@ nonisolated enum FilesTabPathResolution: Equatable {
             guard !Task.isCancelled else { return .cancelled }
             onFailure(error)
             return .failed(
-                "Couldn’t load \(subject) files. \(ArcBoxClient.userMessage(for: error))")
+                L10n.text("Couldn’t load \(L10n.display(subject)) files. \(ArcBoxClient.userMessage(for: error))"))
         }
     }
 }

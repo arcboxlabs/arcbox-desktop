@@ -58,7 +58,7 @@ struct RuntimeStorageRecoverySection: View {
             }
             .disabled(client == nil || recovery.mayBeRunning || recovery.isResettingDockerData)
         } message: {
-            Text(confirmationMessage)
+            Text(LocalizedStringKey(confirmationMessage))
         }
     }
 

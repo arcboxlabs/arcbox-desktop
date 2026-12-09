@@ -62,7 +62,7 @@ final class DeepLinkRouter {
             }
             if item == .activity {
                 target.appVM.clearResourceDeepLink()
-                target.appVM.deepLinkError = "\(item.label) links don’t support resource IDs."
+                target.appVM.deepLinkFailure = .unsupportedResourceID(section: item)
             } else {
                 target.appVM.requestResourceDeepLink(section: item, id: id)
             }

@@ -15,7 +15,8 @@ final class SystemVmBackendModel {
     /// The daemon's actual backend; `nil` while unknown (not loaded, unreachable).
     private(set) var currentBackend: SystemVmBackend?
     private(set) var isSwitching = false
-    private(set) var lastError: String?
+    private var failure: ResourceMessage?
+    var lastError: String? { failure?.text }
 
     /// Load the current backend. No-op while a switch is in flight; pass a
     /// `nil` client (e.g. daemon not running) to mark the backend unknown.
@@ -27,7 +28,7 @@ final class SystemVmBackendModel {
         }
         setBackend(await fetch(client: client))
         if currentBackend != nil {
-            lastError = nil
+            failure = nil
         }
     }
 
@@ -36,7 +37,7 @@ final class SystemVmBackendModel {
     func beginSwitch(to target: SystemVmBackend, client: ArcBoxClient?) {
         guard !isSwitching, let client else { return }
         isSwitching = true
-        lastError = nil
+        failure = nil
         Task {
             await switchBackend(to: target, client: client)
         }
@@ -57,7 +58,7 @@ final class SystemVmBackendModel {
             // A failed switch leaves the previous backend durable daemon-side;
             // re-read so the UI reflects the actual state.
             setBackend(await fetch(client: client))
-            lastError = ArcBoxClient.userMessage(for: error)
+            failure = ResourceMessage(clientError: error)
         }
         isSwitching = false
     }

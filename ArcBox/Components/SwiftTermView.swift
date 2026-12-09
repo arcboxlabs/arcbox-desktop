@@ -7,6 +7,7 @@ struct SwiftTermView: NSViewControllerRepresentable {
     let onTerminalCreated: (TerminalView) -> Void
     var theme: String = "system"
 
+    @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
 
     func makeNSViewController(context _: Context) -> TerminalViewController {
@@ -19,6 +20,7 @@ struct SwiftTermView: NSViewControllerRepresentable {
         _ nsViewController: TerminalViewController,
         context _: Context
     ) {
+        _ = locale
         _ = colorScheme
         nsViewController.update(theme: theme)
     }

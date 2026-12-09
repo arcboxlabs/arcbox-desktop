@@ -116,7 +116,7 @@ struct ContainerTerminalTab: View {
             }
         }
         .alert(
-            "External Terminal Did Not Open",
+            L10n.text("External Terminal Did Not Open"),
             isPresented: Binding(
                 get: { externalTerminalErrorMessage != nil },
                 set: { if !$0 { externalTerminalErrorMessage = nil } }
@@ -124,7 +124,7 @@ struct ContainerTerminalTab: View {
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(externalTerminalErrorMessage ?? "The terminal could not be opened.")
+            Text(externalTerminalErrorMessage ?? L10n.text("The terminal could not be opened."))
         }
     }
 
@@ -201,7 +201,8 @@ struct ContainerTerminalTab: View {
                 .controlSize(.regular)
                 .disabled(container.isTransitioning)
                 .accessibilityLabel(
-                    container.isTransitioning ? "Starting \(container.name)" : "Start \(container.name)"
+                    container.isTransitioning
+                        ? L10n.text("Starting \(container.name)") : L10n.text("Start \(container.name)")
                 )
                 .padding(.top, 4)
 

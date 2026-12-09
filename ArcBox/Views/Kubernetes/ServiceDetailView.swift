@@ -11,15 +11,15 @@ struct ServiceDetailView: View {
             if let service {
                 ScrollView {
                     VStack(spacing: 0) {
-                        InfoRow(label: "Name", value: service.name)
-                        InfoRow(label: "Namespace", value: service.namespace)
-                        InfoRow(label: "Type", value: service.type.rawValue)
-                        InfoRow(label: "Cluster IP", value: service.clusterIP ?? "None")
+                        InfoRow(label: L10n.text("Name"), value: service.name)
+                        InfoRow(label: L10n.text("Namespace"), value: service.namespace)
+                        InfoRow(label: L10n.text("Type"), value: service.type.rawValue)
+                        InfoRow(label: L10n.text("Cluster IP"), value: service.clusterIP ?? L10n.text("None"))
                         InfoRow(
-                            label: "Ports",
-                            value: service.portsDisplay.isEmpty ? "None" : service.portsDisplay
+                            label: L10n.text("Ports"),
+                            value: service.portsDisplay.isEmpty ? L10n.text("None") : service.portsDisplay
                         )
-                        InfoRow(label: "Created", value: service.createdAgo)
+                        InfoRow(label: L10n.text("Created"), value: service.createdAgo)
                     }
                     .infoSectionStyle()
                     .padding(16)

@@ -39,16 +39,19 @@ final class NetworkDetailViewController: NSViewController,
     private let selectionPlaceholder = StatePlaceholderView(
         state: .noSelection(
             systemImage: "point.3.filled.connected.trianglepath.dotted",
-            title: "No Selection"
+            title: L10n.text("No Selection")
         )
     )
     private let containersView = NSView()
     private let containersPlaceholder = StatePlaceholderView(
-        state: .loading(title: "Loading connected containers…")
+        state: .loading(title: L10n.text("Loading connected containers…"))
     )
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
 
+    private let sectionTitle = NSTextField(labelWithString: "")
+    private var displayLocale = AppLanguage.current.locale
+    private var infoTitleLabels: [NSTextField] = []
     private var infoValueLabels: [NSTextField] = []
     private var snapshot: Snapshot?
     private var entries: [ContainerEntry] = []
@@ -80,7 +83,7 @@ final class NetworkDetailViewController: NSViewController,
     override func loadView() {
         let container = NSView()
         let infoCard = makeInfoCard()
-        let sectionTitle = NSTextField(labelWithString: "Connected Containers")
+        sectionTitle.stringValue = L10n.text("Connected Containers")
         sectionTitle.font = .systemFont(ofSize: 12, weight: .semibold)
         sectionTitle.textColor = .secondaryLabelColor
 
@@ -139,6 +142,31 @@ final class NetworkDetailViewController: NSViewController,
         observeAndRender()
     }
 
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        sectionTitle.stringValue = L10n.text("Connected Containers")
+        tableView.setAccessibilityLabel(sectionTitle.stringValue)
+        let columns = ["Name", "Status", "IPv4 Address", "MAC Address"]
+        for (column, key) in zip(tableView.tableColumns, columns) {
+            column.title = L10n.display(key)
+        }
+        for (label, key) in zip(infoTitleLabels, Self.infoTitles) {
+            label.stringValue = L10n.display(key)
+        }
+        selectionPlaceholder.update(
+            .noSelection(
+                systemImage: "point.3.filled.connected.trianglepath.dotted",
+                title: L10n.text("No Selection")
+            ))
+        if let network = snapshot?.network {
+            configureInfo(network)
+            renderContainers()
+            tableView.reloadData()
+        }
+    }
+
     func update(
         loadContainers: LoadContainers?,
         runningContainerIDs: Set<String>?
@@ -159,7 +187,7 @@ final class NetworkDetailViewController: NSViewController,
             loadTask?.cancel()
             loadTask = nil
             entries = []
-            inspectState = .failed("Docker client unavailable.")
+            inspectState = .failed(L10n.text("Docker client unavailable."))
             tableView.reloadData()
             renderContainers()
         }
@@ -191,13 +219,13 @@ final class NetworkDetailViewController: NSViewController,
             let accessibilityLabel: String
             if let runningContainerIDs {
                 let isRunning = runningContainerIDs.contains(entry.id)
-                status = isRunning ? "Running" : "Stopped"
+                status = isRunning ? L10n.text("Running") : L10n.text("Stopped")
                 color = isRunning ? .systemGreen : .systemGray
                 accessibilityLabel = status
             } else {
                 status = "—"
                 color = .tertiaryLabelColor
-                accessibilityLabel = "Status unavailable"
+                accessibilityLabel = L10n.text("Status unavailable")
             }
             let cell = textCell(
                 in: tableView,
@@ -289,7 +317,7 @@ final class NetworkDetailViewController: NSViewController,
         renderContainers()
 
         guard let loadContainers else {
-            inspectState = .failed("Docker client unavailable.")
+            inspectState = .failed(L10n.text("Docker client unavailable."))
             renderContainers()
             return
         }
@@ -328,16 +356,16 @@ final class NetworkDetailViewController: NSViewController,
     private func renderContainers() {
         switch inspectState {
         case .waiting, .loading:
-            showContainersPlaceholder(.loading(title: "Loading connected containers…"))
+            showContainersPlaceholder(.loading(title: L10n.text("Loading connected containers…")))
         case .failed(let message):
             showContainersPlaceholder(
-                .error(title: "Failed to inspect network", message: message),
-                action: .init(title: "Retry") { [weak self] in
+                .error(title: L10n.text("Failed to inspect network"), message: message),
+                action: .init(title: L10n.text("Retry")) { [weak self] in
                     self?.reloadContainers()
                 }
             )
         case .loaded where entries.isEmpty:
-            showContainersPlaceholder(.plain(title: "No containers connected"))
+            showContainersPlaceholder(.plain(title: L10n.text("No containers connected")))
         case .loaded:
             containersPlaceholder.isHidden = true
             scrollView.isHidden = false
@@ -361,8 +389,8 @@ final class NetworkDetailViewController: NSViewController,
             network.driver,
             network.scope,
             network.createdAgo,
-            network.`internal` ? "Yes" : "No",
-            network.attachable ? "Yes" : "No",
+            network.`internal` ? L10n.text("Yes") : L10n.text("No"),
+            network.attachable ? L10n.text("Yes") : L10n.text("No"),
             network.usageDisplay,
         ]
 
@@ -374,7 +402,8 @@ final class NetworkDetailViewController: NSViewController,
     private func makeInfoCard() -> NSBox {
         var rows: [[NSView]] = []
         for title in Self.infoTitles {
-            let titleLabel = NSTextField(labelWithString: title)
+            let titleLabel = NSTextField(labelWithString: L10n.display(title))
+            infoTitleLabels.append(titleLabel)
             titleLabel.font = .systemFont(ofSize: 13, weight: .medium)
             titleLabel.setContentHuggingPriority(.required, for: .horizontal)
 
@@ -420,25 +449,25 @@ final class NetworkDetailViewController: NSViewController,
 
     private func setUpTableView() {
         let nameColumn = NSTableColumn(identifier: Self.nameColumnIdentifier)
-        nameColumn.title = "Name"
+        nameColumn.title = L10n.text("Name")
         nameColumn.minWidth = 140
         nameColumn.resizingMask = [.autoresizingMask, .userResizingMask]
 
         let statusColumn = NSTableColumn(identifier: Self.statusColumnIdentifier)
-        statusColumn.title = "Status"
+        statusColumn.title = L10n.text("Status")
         statusColumn.width = 90
         statusColumn.minWidth = 80
         statusColumn.maxWidth = 120
         statusColumn.resizingMask = .userResizingMask
 
         let ipv4Column = NSTableColumn(identifier: Self.ipv4ColumnIdentifier)
-        ipv4Column.title = "IPv4 Address"
+        ipv4Column.title = L10n.text("IPv4 Address")
         ipv4Column.width = 140
         ipv4Column.minWidth = 100
         ipv4Column.resizingMask = .userResizingMask
 
         let macColumn = NSTableColumn(identifier: Self.macColumnIdentifier)
-        macColumn.title = "MAC Address"
+        macColumn.title = L10n.text("MAC Address")
         macColumn.width = 160
         macColumn.minWidth = 120
         macColumn.resizingMask = .userResizingMask
@@ -456,7 +485,7 @@ final class NetworkDetailViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Connected Containers")
+        tableView.setAccessibilityLabel(L10n.text("Connected Containers"))
 
         scrollView.documentView = tableView
         scrollView.drawsBackground = false

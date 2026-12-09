@@ -44,8 +44,8 @@ enum DaemonNotificationRules {
             return DaemonHealthAlert(
                 notification: AppNotification(
                     identifier: identifier,
-                    title: "ArcBox daemon stopped",
-                    body: reason.isEmpty ? "The daemon reported a fatal error." : reason,
+                    title: L10n.text("ArcBox daemon stopped"),
+                    body: reason.isEmpty ? L10n.text("The daemon reported a fatal error.") : reason,
                     destination: .main,
                     category: .daemonHealth
                 ),
@@ -56,8 +56,8 @@ enum DaemonNotificationRules {
             return DaemonHealthAlert(
                 notification: AppNotification(
                     identifier: identifier,
-                    title: "ArcBox daemon is unreachable",
-                    body: "Containers and sandboxes are no longer running.",
+                    title: L10n.text("ArcBox daemon is unreachable"),
+                    body: L10n.text("Containers and sandboxes are no longer running."),
                     destination: .main,
                     category: .daemonHealth
                 ),

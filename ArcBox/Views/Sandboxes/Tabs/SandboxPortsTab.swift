@@ -202,13 +202,13 @@ struct SandboxPortsContent: View {
     @ViewBuilder
     private var content: some View {
         if vm.exposedPortsSandboxID != sandboxID {
-            loadingPlaceholder("Preparing port mappings…")
+            loadingPlaceholder(L10n.text("Preparing port mappings…"))
         } else {
             switch vm.exposedPortsLoadState {
             case .waiting:
-                loadingPlaceholder("Waiting for ArcBox daemon…")
+                loadingPlaceholder(L10n.text("Waiting for ArcBox daemon…"))
             case .loading:
-                loadingPlaceholder("Loading port mappings…")
+                loadingPlaceholder(L10n.text("Loading port mappings…"))
             case .failed(let message):
                 ContentUnavailableView {
                     Label("Couldn’t Load Port Mappings", systemImage: "exclamationmark.triangle")

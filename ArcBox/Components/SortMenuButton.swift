@@ -14,9 +14,9 @@ where Field.RawValue == String, Field.AllCases: RandomAccessCollection {
                         sortBy = field
                     } label: {
                         if sortBy == field {
-                            Label(field.rawValue, systemImage: "checkmark")
+                            Label(LocalizedStringKey(field.rawValue), systemImage: "checkmark")
                         } else {
-                            Text(field.rawValue)
+                            Text(LocalizedStringKey(field.rawValue))
                         }
                     }
                 }

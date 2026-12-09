@@ -28,7 +28,11 @@ class ContainersViewModel {
     var showNewContainerSheet: Bool = false
     var sortBy: ContainerSortField = .name
     var sortAscending: Bool = true
-    var lastError: String?
+    var operationFailure: ResourceMessage?
+    var lastError: String? {
+        get { operationFailure?.text }
+        set { operationFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     @ObservationIgnored var storageWriteFailure: () -> String? = { nil }
 
     var runningCount: Int {

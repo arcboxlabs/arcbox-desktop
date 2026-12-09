@@ -37,12 +37,12 @@ func showThirdPartyNoticesWindow() {
         backing: .buffered,
         defer: false
     )
-    window.title = "Third-Party Notices"
+    window.title = L10n.text("Third-Party Notices")
     window.titlebarAppearsTransparent = true
     window.toolbarStyle = .unified
     window.isReleasedWhenClosed = false
     window.contentMinSize = NSSize(width: 680, height: 420)
-    let host = NSHostingController(rootView: content)
+    let host = NSHostingController(rootView: content.appLanguageEnvironment())
     host.sceneBridgingOptions = .all
     window.contentViewController = host
     // The assignment resizes the window to the hosting view's fitting size.
@@ -52,6 +52,11 @@ func showThirdPartyNoticesWindow() {
     NSApp.activate(ignoringOtherApps: true)
 
     currentNoticesWindow = window
+}
+
+@MainActor
+func refreshThirdPartyNoticesWindowLanguage() {
+    currentNoticesWindow?.title = L10n.text("Third-Party Notices")
 }
 
 private final class ThirdPartyNoticesWindow: NSWindow {

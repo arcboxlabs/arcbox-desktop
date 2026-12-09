@@ -11,10 +11,10 @@ struct ThirdPartyNoticesView: View {
         NavigationSplitView {
             List(selection: $selection) {
                 ForEach(notices.groups) { group in
-                    Section(group.title) {
+                    Section(LocalizedStringKey(group.title)) {
                         ForEach(group.components) { component in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(component.name)
+                                Text(verbatim: L10n.display(component.name))
                                     .lineLimit(1)
                                 Text(component.license)
                                     .font(.caption)
@@ -81,13 +81,13 @@ private struct ThirdPartyNoticeDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(component.name)
+                Text(verbatim: L10n.display(component.name))
                     .font(.title2.weight(.semibold))
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
                     field("Version", component.version)
                     field("License", component.license)
                     if let location = group.location {
-                        field("Included in", location)
+                        field("Included in", L10n.display(location))
                     }
                     if let source = component.source {
                         GridRow {
@@ -99,7 +99,7 @@ private struct ThirdPartyNoticeDetail: View {
                     }
                 }
                 ForEach([group.summary, component.notes].compactMap(\.self), id: \.self) { paragraph in
-                    Text(paragraph)
+                    Text(verbatim: L10n.display(paragraph))
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
@@ -115,13 +115,18 @@ private struct ThirdPartyNoticeDetail: View {
                 LicenseTextView(text: licenseText)
             }
         }
-        .task(id: component.id) {
+        .task(id: LicenseTextRequest(componentID: component.id, language: AppLanguage.current)) {
             let text = await ThirdPartyNotices.licenseText(of: component, in: directory)
             // The read ignores cancellation; a superseded read must not
             // overwrite the text of the component selected after it.
             guard !Task.isCancelled else { return }
             licenseText = text
         }
+    }
+
+    private struct LicenseTextRequest: Equatable {
+        let componentID: String
+        let language: AppLanguage
     }
 
     private func field(_ label: String, _ value: String) -> some View {
@@ -133,7 +138,7 @@ private struct ThirdPartyNoticeDetail: View {
     }
 
     private func fieldLabel(_ label: String) -> some View {
-        Text(label)
+        Text(LocalizedStringKey(label))
             .foregroundStyle(.secondary)
             .gridColumnAlignment(.trailing)
     }

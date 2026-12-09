@@ -29,7 +29,7 @@ struct DetailTabPicker<Tab: DetailTab>: ToolbarContent {
             ToolbarItem(placement: .principal) {
                 Picker("Tab", selection: $selection) {
                     ForEach(Tab.allCases) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        Text(LocalizedStringKey(tab.rawValue)).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -67,7 +67,7 @@ private struct LiquidGlassDetailTabPicker<Tab: DetailTab>: View {
                 Button {
                     selection = tab
                 } label: {
-                    Text(tab.rawValue)
+                    Text(LocalizedStringKey(tab.rawValue))
                         .font(.system(size: 12))
                         .lineLimit(1)
                         .frame(minWidth: 44, maxWidth: .infinity)
@@ -102,7 +102,7 @@ private struct LiquidGlassDetailTabPicker<Tab: DetailTab>: View {
         .accessibilityRepresentation {
             Picker("Tab", selection: $selection) {
                 ForEach(Tab.allCases) { tab in
-                    Text(tab.rawValue).tag(tab)
+                    Text(LocalizedStringKey(tab.rawValue)).tag(tab)
                 }
             }
             .pickerStyle(.segmented)

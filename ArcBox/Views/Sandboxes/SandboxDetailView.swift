@@ -24,21 +24,21 @@ struct SandboxDetailView: View {
                         )
                         .id(sandbox.id)
                     } else {
-                        tabUnavailable("Sandbox must be alive for terminal access")
+                        tabUnavailable(L10n.text("Sandbox must be alive for terminal access"))
                     }
                 case .files:
                     if sandbox.state.isDataPlaneReady {
                         SandboxFilesTab(sandbox: sandbox)
                             .id(sandbox.id)
                     } else {
-                        tabUnavailable("Sandbox must be ready for file transfer")
+                        tabUnavailable(L10n.text("Sandbox must be ready for file transfer"))
                     }
                 case .ports:
                     if sandbox.state.isDataPlaneReady {
                         SandboxPortsTab(sandbox: sandbox)
                             .id(sandbox.id)
                     } else {
-                        tabUnavailable("Sandbox must be ready to expose ports")
+                        tabUnavailable(L10n.text("Sandbox must be ready to expose ports"))
                     }
                 case .snapshots:
                     SandboxSnapshotsTab(sandbox: sandbox)
@@ -68,33 +68,33 @@ struct SandboxDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 InfoRow(label: "ID", value: sandbox.shortID)
-                InfoRow(label: "Status", value: sandbox.state.label)
+                InfoRow(label: L10n.text("Status"), value: sandbox.state.label)
                 InfoRow(
-                    label: "IP Address",
+                    label: L10n.text("IP Address"),
                     value: sandbox.ipAddress.isEmpty ? "—" : sandbox.ipAddress)
                 InfoRow(label: "CPU", value: sandbox.cpuDisplay)
-                InfoRow(label: "Memory", value: sandbox.memoryDisplay)
-                InfoRow(label: "Created", value: sandbox.createdAgo)
+                InfoRow(label: L10n.text("Memory"), value: sandbox.memoryDisplay)
+                InfoRow(label: L10n.text("Created"), value: sandbox.createdAgo)
                 if let readyAt = sandbox.readyAt {
-                    InfoRow(label: "Ready", value: relativeTime(from: readyAt))
+                    InfoRow(label: L10n.text("Ready"), value: relativeTime(from: readyAt))
                 }
                 if let lastExitedAt = sandbox.lastExitedAt {
-                    InfoRow(label: "Last Exited", value: relativeTime(from: lastExitedAt))
+                    InfoRow(label: L10n.text("Last Exited"), value: relativeTime(from: lastExitedAt))
                 }
                 if let status = sandbox.lastExitStatus {
                     switch status {
                     case .code(let code):
-                        InfoRow(label: "Exit Code", value: "\(code)")
+                        InfoRow(label: L10n.text("Exit Code"), value: "\(code)")
                     case .signal(let signal):
-                        InfoRow(label: "Exit Signal", value: "\(signal)")
+                        InfoRow(label: L10n.text("Exit Signal"), value: "\(signal)")
                     }
                 }
                 if !sandbox.error.isEmpty {
-                    InfoRow(label: "Error", value: sandbox.error)
+                    InfoRow(label: L10n.text("Error"), value: sandbox.error)
                 }
                 if !sandbox.labels.isEmpty {
                     InfoRow(
-                        label: "Labels",
+                        label: L10n.text("Labels"),
                         value: sandbox.labels.map { "\($0.key)=\($0.value)" }
                             .sorted()
                             .joined(separator: ", ")

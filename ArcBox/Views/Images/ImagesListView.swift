@@ -27,7 +27,7 @@ struct ImagesListView: View {
             } else {
                 ImagesListControllerView(
                     viewModel: vm,
-                    loadingTitle: "Loading images…",
+                    loadingTitle: L10n.text("Loading images…"),
                     onRetry: {
                         Task { await vm.loadImages(docker: docker, iconClient: client) }
                     },
@@ -46,7 +46,7 @@ struct ImagesListView: View {
                 )
             }
         }
-        .navigationTitle("Images")
+        .navigationTitle(L10n.text("Images"))
         .navigationSubtitle(listSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -98,22 +98,22 @@ struct ImagesListView: View {
 
     private var listSubtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         guard daemonManager.isDockerReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard docker != nil else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         return switch vm.loadState {
         case .waiting, .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         case .loaded:
             vm.totalSize
         }
@@ -137,8 +137,9 @@ private struct ImagesListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: ImagesListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             loadingTitle: loadingTitle,
             onRetry: onRetry,

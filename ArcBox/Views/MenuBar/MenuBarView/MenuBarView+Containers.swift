@@ -44,7 +44,7 @@ extension MenuBarView {
 
                 Text(
                     containersVM.loadState == .loaded
-                        ? "\(containersVM.runningCount) running"
+                        ? L10n.text("\(containersVM.runningCount) running")
                         : "—"
                 )
                 .font(.caption2)
@@ -77,10 +77,10 @@ extension MenuBarView {
     }
 
     var containersHeaderValue: String {
-        guard hasContainers else { return "None" }
+        guard hasContainers else { return L10n.text("None") }
         let running =
-            containersVM.loadState == .loaded ? "\(containersVM.runningCount) running" : "Loading"
-        return "\(running), \(containersExpanded ? "expanded" : "collapsed")"
+            containersVM.loadState == .loaded ? L10n.text("\(containersVM.runningCount) running") : L10n.text("Loading")
+        return containersExpanded ? L10n.text("\(running), expanded") : L10n.text("\(running), collapsed")
     }
 
     var containerList: some View {

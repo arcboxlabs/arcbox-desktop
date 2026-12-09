@@ -92,8 +92,8 @@ nonisolated enum GuestDataMount {
     /// the read-only bind).
     static func unavailableMessage(subject: String) -> String {
         if isMounted {
-            return "\(subject) isn't present in the ~/ArcBox/docker export."
+            return L10n.text("\(L10n.display(subject)) isn't present in the ~/ArcBox/docker export.")
         }
-        return "Guest data isn't mounted at ~/ArcBox/docker. Ensure the ArcBox daemon is running."
+        return L10n.text("Guest data isn't mounted at ~/ArcBox/docker. Ensure the ArcBox daemon is running.")
     }
 }

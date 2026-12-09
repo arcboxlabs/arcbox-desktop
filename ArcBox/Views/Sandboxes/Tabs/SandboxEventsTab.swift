@@ -63,7 +63,7 @@ struct SandboxEventsTab: View {
 
     private func eventRow(_ event: SandboxEventRecord) -> some View {
         HStack(spacing: 10) {
-            StatusBadge(color: actionColor(event.action), label: event.action)
+            StatusBadge(color: actionColor(event.action), label: L10n.display(event.action))
 
             Text(relativeTime(from: event.timestamp))
                 .font(.system(size: 11))

@@ -7,7 +7,7 @@ struct DiagnosticExportButton: View {
     @Environment(ContainersViewModel.self) private var containersVM
     @Environment(ImagesViewModel.self) private var imagesVM
     @State private var isExportingDiagnostics = false
-    @State private var diagnosticErrorMessage: String?
+    @State private var diagnosticErrorMessage: LocalizedStringKey?
 
     var body: some View {
         Group {

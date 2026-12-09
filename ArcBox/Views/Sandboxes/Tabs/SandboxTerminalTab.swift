@@ -64,7 +64,7 @@ struct SandboxTerminalTab: View {
 
             // Terminal content — keep SwiftTermView alive to avoid recreation loops
             if case .error(let message) = session.state {
-                errorView(message)
+                errorView(message.text)
             } else {
                 ZStack {
                     terminalContent
@@ -73,7 +73,7 @@ struct SandboxTerminalTab: View {
                     if session.state == .connecting {
                         VStack {
                             Spacer()
-                            ProgressView("Connecting…")
+                            ProgressView(L10n.text("Connecting…"))
                                 .progressViewStyle(.circular)
                                 .foregroundStyle(AppColors.textSecondary)
                             Spacer()
@@ -81,7 +81,7 @@ struct SandboxTerminalTab: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(AppColors.background)
                     } else if !canStartExecution, !hasConnected {
-                        ProgressView("Waiting for sandbox to become ready…")
+                        ProgressView(L10n.text("Waiting for sandbox to become ready…"))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(AppColors.background)
                     }

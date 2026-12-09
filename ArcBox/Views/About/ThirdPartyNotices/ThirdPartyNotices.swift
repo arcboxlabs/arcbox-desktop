@@ -40,7 +40,7 @@ nonisolated struct ThirdPartyNotices: Sendable {
         component.licenseFiles.map { path in
             let text =
                 (try? String(contentsOf: directory.appendingPathComponent(path), encoding: .utf8))
-                ?? "This license file is missing from this copy of ArcBox."
+                ?? L10n.text("This license file is missing from this copy of ArcBox.")
             return "==> \(path) <==\n\n\(text)"
         }
         .joined(separator: "\n\n")

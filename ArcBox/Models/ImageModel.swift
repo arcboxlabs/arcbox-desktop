@@ -33,7 +33,7 @@ struct ImageViewModel: Identifiable, Hashable {
     }
 
     var createdAgo: String {
-        guard let createdAt, createdAt.timeIntervalSince1970 > 0 else { return "Unknown" }
+        guard let createdAt, createdAt.timeIntervalSince1970 > 0 else { return L10n.text("Unknown") }
         return relativeTime(from: createdAt)
     }
 

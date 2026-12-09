@@ -79,7 +79,7 @@ extension LocalRootFSOutlineCoordinator: NSOutlineViewDataSource, NSOutlineViewD
             return textCell(
                 outlineView: outlineView,
                 identifier: "kindCell",
-                text: node.entry.kind,
+                text: node.entry.localizedKind,
                 alignment: .left
             )
         default:
@@ -121,7 +121,7 @@ extension LocalRootFSOutlineCoordinator: NSOutlineViewDataSource, NSOutlineViewD
 
         cell.imageView?.image = NSImage(
             systemSymbolName: node.entry.systemImageName,
-            accessibilityDescription: node.entry.kind
+            accessibilityDescription: node.entry.localizedKind
         )
         cell.imageView?.contentTintColor = .secondaryLabelColor
         cell.textField?.stringValue = node.entry.name
@@ -164,5 +164,14 @@ extension LocalRootFSOutlineCoordinator: NSOutlineViewDataSource, NSOutlineViewD
         textField.stringValue = text
         textField.alignment = alignment
         return cellView
+    }
+}
+
+extension LocalFileEntry {
+    fileprivate var localizedKind: String {
+        switch kind {
+        case "Directory", "Symlink", "Executable", "File": L10n.display(kind)
+        default: kind
+        }
     }
 }

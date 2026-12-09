@@ -8,7 +8,7 @@ extension ContainersViewModel {
     func startContainersDocker(_ ids: [String], docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         let stoppedIDs = ids.filter { id in
@@ -33,14 +33,14 @@ extension ContainersViewModel {
             }
         }
         for id in stoppedIDs { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: "start")
+        surfaceBatchErrors(errors, action: L10n.text("start"))
         await loadContainersFromDocker(docker: docker)
     }
 
     func stopContainersDocker(_ ids: [String], docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         let runningIDs = ids.filter { id in
@@ -65,14 +65,14 @@ extension ContainersViewModel {
             }
         }
         for id in runningIDs { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: "stop")
+        surfaceBatchErrors(errors, action: L10n.text("stop"))
         await loadContainersFromDocker(docker: docker)
     }
 
     func removeContainersDocker(_ ids: [String], docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         for id in ids { setTransitioning(id, true) }
@@ -97,7 +97,7 @@ extension ContainersViewModel {
             }
         }
         for id in ids { setTransitioning(id, false) }
-        surfaceBatchErrors(errors, action: "remove")
+        surfaceBatchErrors(errors, action: L10n.text("remove"))
         NotificationCenter.default.post(name: .dockerDataChanged, object: nil)
         await loadContainersFromDocker(docker: docker)
     }
@@ -136,6 +136,6 @@ extension ContainersViewModel {
         lastError =
             errors.count == 1
             ? first
-            : "\(errors.count) containers failed to \(action). \(first)"
+            : L10n.text("\(errors.count) containers failed to \(action). \(first)")
     }
 }

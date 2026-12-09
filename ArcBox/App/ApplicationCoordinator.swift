@@ -170,6 +170,12 @@ final class ApplicationCoordinator: NSObject {
         settingsWindowController?.window?.makeKeyAndOrderFront(nil)
     }
 
+    func refreshWindowLanguage() {
+        onboardingWindowController?.refreshLanguage()
+        gettingStartedWindowController?.refreshLanguage()
+        migrationWindowController?.refreshLanguage()
+    }
+
     func showAbout() {
         guard !isTerminating else { return }
         activate()
@@ -338,7 +344,7 @@ final class ApplicationCoordinator: NSObject {
                     onQuit: { [weak self] in
                         self?.requestQuit()
                     }
-                ))
+                ).appLanguageEnvironment())
             onboardingWindowController = OnboardingWindowController(
                 contentViewController: host,
                 screen: screen,
@@ -448,22 +454,18 @@ final class ApplicationCoordinator: NSObject {
         DockerContextManager.update(useArcBox: useArcBox) { [self] result in
             switch result {
             case .success:
-                if let retry = self.appVM.dockerContextRetry, case .preference = retry {
+                if case .preference? = appVM.dockerContextFailure?.retry {
                     return
                 }
-                appVM.dockerContextError = nil
-                appVM.dockerContextRetry = nil
+                appVM.dockerContextFailure = nil
             case let .failure(error):
                 Log.context.error(
                     "Failed to update Docker context: \(error.localizedDescription, privacy: .private)"
                 )
-                if let retry = self.appVM.dockerContextRetry, case .preference = retry {
+                if case .preference? = appVM.dockerContextFailure?.retry {
                     return
                 }
-                appVM.dockerContextError =
-                    "The Docker context was not updated: \(error.localizedDescription) "
-                    + "Check that the Docker CLI is installed and ~/.docker/config.json is writable, then try again."
-                appVM.dockerContextRetry = .lifecycle(useArcBox: useArcBox)
+                appVM.dockerContextFailure = .init(retry: .lifecycle(useArcBox: useArcBox), underlyingError: error)
             }
         }
     }
@@ -511,6 +513,7 @@ final class ApplicationCoordinator: NSObject {
                 .environment(\.dockerClient, dockerClient)
                 .environment(\.startupOrchestrator, startupOrchestrator)
                 .frame(minWidth: 900, minHeight: 600)
+                .appLanguageEnvironment()
         )
     }
 
@@ -526,6 +529,7 @@ final class ApplicationCoordinator: NSObject {
                 .environment(updaterSettings)
                 .environment(\.arcboxClient, arcboxClient)
                 .environment(\.dockerClient, dockerClient)
+                .appLanguageEnvironment()
         )
     }
 
@@ -541,6 +545,7 @@ final class ApplicationCoordinator: NSObject {
                 .environment(\.arcboxClient, arcboxClient)
                 .environment(\.dockerClient, dockerClient)
                 .environment(\.startupOrchestrator, startupOrchestrator)
+                .appLanguageEnvironment()
         )
     }
 
@@ -651,7 +656,7 @@ extension ApplicationCoordinator {
                         self?.gettingStartedWindowController?.window?.performClose(nil)
                     },
                     onQuit: {}
-                ))
+                ).appLanguageEnvironment())
             gettingStartedWindowController = OnboardingWindowController(
                 title: "Getting Started with ArcBox",
                 contentViewController: host,
@@ -686,7 +691,7 @@ extension ApplicationCoordinator {
                         self?.closeMigrationAssistant()
                     },
                     onQuit: {}
-                ))
+                ).appLanguageEnvironment())
             migrationWindowController = OnboardingWindowController(
                 title: "Migrate to ArcBox",
                 contentViewController: host,
@@ -711,11 +716,11 @@ extension ApplicationCoordinator {
             }
 
             let alert = NSAlert()
-            alert.messageText = "Migration in Progress"
-            alert.informativeText =
-                "Keep ArcBox open until the migration finishes to avoid leaving resources "
-                + "partially migrated."
-            alert.addButton(withTitle: "Continue Migration")
+            alert.messageText = L10n.text("Migration in Progress")
+            alert.informativeText = L10n.text(
+                "Keep ArcBox open until the migration finishes to avoid leaving resources partially migrated."
+            )
+            alert.addButton(withTitle: L10n.text("Continue Migration"))
             alert.beginSheetModal(for: window)
             return
         }

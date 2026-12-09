@@ -16,15 +16,15 @@ enum SandboxState: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .starting: "Starting"
-        case .ready: "Ready"
-        case .running: "Running"
-        case .stopping: "Stopping"
-        case .stopped: "Stopped"
-        case .failed: "Failed"
-        case .pausing: "Pausing"
-        case .paused: "Paused"
-        case .unknown: "Unknown"
+        case .starting: L10n.text("Starting")
+        case .ready: L10n.text("Ready")
+        case .running: L10n.text("Running")
+        case .stopping: L10n.text("Stopping")
+        case .stopped: L10n.text("Stopped")
+        case .failed: L10n.text("Failed")
+        case .pausing: L10n.text("Pausing")
+        case .paused: L10n.text("Paused")
+        case .unknown: L10n.text("Unknown")
         }
     }
 
@@ -110,11 +110,11 @@ struct SandboxViewModel: Identifiable, Hashable {
     }
 
     var cpuDisplay: String {
-        vcpus == 0 ? "default" : "\(vcpus) vCPU"
+        vcpus == 0 ? L10n.text("default") : "\(vcpus) vCPU"
     }
 
     var memoryDisplay: String {
-        if memoryMiB == 0 { return "default" }
+        if memoryMiB == 0 { return L10n.text("default") }
         if memoryMiB >= 1024 {
             return "\(memoryMiB / 1024) GB"
         }
@@ -245,7 +245,7 @@ struct SandboxTemplateViewModel: Identifiable, Hashable {
     var isWarm: Bool { !warmSnapshotID.isEmpty }
 
     var displayVersion: String {
-        version.isEmpty ? "draft" : version
+        version.isEmpty ? L10n.text("draft") : version
     }
 
     var createdAgo: String {

@@ -9,14 +9,14 @@ struct InfoTableView<Item: Identifiable, RowContent: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.system(size: 13, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 0) {
                 HStack {
                     ForEach(columns, id: \.self) { column in
-                        Text(column)
+                        Text(LocalizedStringKey(column))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }

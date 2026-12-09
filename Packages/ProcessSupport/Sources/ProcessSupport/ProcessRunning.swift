@@ -10,7 +10,8 @@ public struct ProcessTimedOut: LocalizedError {
     }
 
     public var errorDescription: String? {
-        "The process did not exit within \(timeout.formatted(.units(allowed: [.seconds, .milliseconds], width: .wide)))."
+        let units = Duration.UnitsFormatStyle(allowedUnits: [.seconds, .milliseconds], width: .wide)
+        return "The process did not exit within \(timeout.formatted(units.locale(Locale(identifier: "en"))))."
     }
 }
 

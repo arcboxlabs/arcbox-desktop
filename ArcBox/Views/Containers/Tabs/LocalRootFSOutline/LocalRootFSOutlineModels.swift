@@ -1,5 +1,18 @@
 import AppKit
 
+/// File browsers keep the failure until the user retries, including across language changes.
+enum FileBrowserFailure {
+    case message(ResourceMessage)
+    case exportUnavailable(subject: String)
+
+    var text: String {
+        switch self {
+        case .message(let message): message.text
+        case .exportUnavailable(let subject): GuestDataMount.unavailableMessage(subject: subject)
+        }
+    }
+}
+
 enum FinderListMetrics {
     static let regularRowHeight: CGFloat = 20
     static let groupRowHeight: CGFloat = 18

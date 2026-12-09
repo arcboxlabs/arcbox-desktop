@@ -43,8 +43,23 @@ final class LocalRootFSOutlineCoordinator: NSObject {
         }
     }
 
-    func update(parent: LocalRootFSOutlineView) {
+    private var displayLocale = AppLanguage.current.locale
+
+    func update(parent: LocalRootFSOutlineView, locale: Locale) {
         self.parent = parent
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard let outlineView else { return }
+        nameColumn?.title = L10n.text("Name")
+        dateColumn?.title = L10n.text("Date Modified")
+        sizeColumn?.title = L10n.text("Size")
+        kindColumn?.title = L10n.text("Kind")
+        outlineView.setAccessibilityLabel(L10n.text("Files"))
+        outlineView.menu = makeContextMenu()
+        outlineView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<outlineView.numberOfRows),
+            columnIndexes: IndexSet(integersIn: 0..<outlineView.numberOfColumns)
+        )
     }
 
     func makeView() -> NSScrollView {
@@ -77,10 +92,10 @@ final class LocalRootFSOutlineCoordinator: NSObject {
         outline.floatsGroupRows = false
         outline.focusRingType = .none
         outline.autoresizingMask = [.width, .height]
-        outline.setAccessibilityLabel("Files")
+        outline.setAccessibilityLabel(L10n.text("Files"))
 
         let nameColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("name"))
-        nameColumn.title = "Name"
+        nameColumn.title = L10n.text("Name")
         nameColumn.minWidth = 80
         nameColumn.width = 320
         nameColumn.resizingMask = [.autoresizingMask, .userResizingMask]
@@ -88,21 +103,21 @@ final class LocalRootFSOutlineCoordinator: NSObject {
         outline.outlineTableColumn = nameColumn
 
         let dateColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("date"))
-        dateColumn.title = "Date Modified"
+        dateColumn.title = L10n.text("Date Modified")
         dateColumn.minWidth = 70
         dateColumn.width = 190
         dateColumn.resizingMask = [.autoresizingMask, .userResizingMask]
         outline.addTableColumn(dateColumn)
 
         let sizeColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("size"))
-        sizeColumn.title = "Size"
+        sizeColumn.title = L10n.text("Size")
         sizeColumn.minWidth = 60
         sizeColumn.width = 110
         sizeColumn.resizingMask = [.autoresizingMask, .userResizingMask]
         outline.addTableColumn(sizeColumn)
 
         let kindColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("kind"))
-        kindColumn.title = "Kind"
+        kindColumn.title = L10n.text("Kind")
         kindColumn.minWidth = 70
         kindColumn.width = 150
         kindColumn.resizingMask = [.autoresizingMask, .userResizingMask]

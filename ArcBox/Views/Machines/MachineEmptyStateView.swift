@@ -2,6 +2,9 @@ import AppKit
 
 @MainActor
 final class MachineEmptyStateView: NSView {
+    private var labels: [(NSTextField, String)] = []
+    private let stack = NSStackView()
+
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
 
@@ -25,25 +28,25 @@ final class MachineEmptyStateView: NSView {
         imageView.translatesAutoresizingMaskIntoConstraints = false
         iconBox.addSubview(imageView)
 
-        let titleLabel = Self.label("No Linux machines yet")
+        let titleLabel = label("No Linux machines yet")
         titleLabel.font = .systemFont(ofSize: 13)
         titleLabel.alignment = .center
 
-        let promptLabel = Self.label(
+        let promptLabel = label(
             "Create a new machine to run a full Linux environment:"
         )
         let bulletStack = NSStackView(
             views: [
-                Self.label("• Ubuntu, Debian, Fedora, and more"),
-                Self.label("• Native ARM64 performance on Apple Silicon"),
-                Self.label("• Configurable CPU, memory, and disk"),
+                label("• Ubuntu, Debian, Fedora, and more"),
+                label("• Native ARM64 performance on Apple Silicon"),
+                label("• Configurable CPU, memory, and disk"),
             ]
         )
         bulletStack.orientation = .vertical
         bulletStack.alignment = .leading
         bulletStack.spacing = 4
 
-        let footerLabel = Self.label(
+        let footerLabel = label(
             "Click \"+\" in the toolbar to get started"
         )
         let contentStack = NSStackView(
@@ -64,13 +67,13 @@ final class MachineEmptyStateView: NSView {
         card.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(contentStack)
 
-        let stack = NSStackView(views: [iconBox, titleLabel, card])
+        [iconBox, titleLabel, card].forEach { stack.addArrangedSubview($0) }
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 16
         stack.setAccessibilityElement(true)
         stack.setAccessibilityRole(.group)
-        stack.setAccessibilityLabel("No Linux machines yet")
+        updateLanguage()
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
@@ -97,8 +100,16 @@ final class MachineEmptyStateView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    private static func label(_ text: String) -> NSTextField {
-        let label = NSTextField(labelWithString: text)
+    func updateLanguage() {
+        for (field, key) in labels {
+            field.stringValue = L10n.display(key)
+        }
+        stack.setAccessibilityLabel(L10n.text("No Linux machines yet"))
+    }
+
+    private func label(_ text: String) -> NSTextField {
+        let label = NSTextField(labelWithString: "")
+        labels.append((label, text))
         label.font = .systemFont(ofSize: 11)
         label.textColor = .secondaryLabelColor
         label.maximumNumberOfLines = 0
@@ -135,7 +146,6 @@ final class MachineLoadErrorView: NSView {
         messageLabel.maximumNumberOfLines = 0
         messageLabel.lineBreakMode = .byWordWrapping
 
-        retryButton.title = "Retry"
         retryButton.bezelStyle = .rounded
         retryButton.controlSize = .regular
         retryButton.target = self
@@ -167,6 +177,7 @@ final class MachineLoadErrorView: NSView {
     }
 
     func update(message: String, onRetry: @escaping @MainActor () -> Void) {
+        retryButton.title = L10n.text("Retry")
         messageLabel.stringValue = message
         self.onRetry = onRetry
         setAccessibilityLabel(message)

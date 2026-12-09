@@ -19,8 +19,8 @@ enum ContainerCrashDigest {
         if unique.count == 1 {
             return AppNotification(
                 identifier: identifier,
-                title: "Container exited",
-                body: "\(first.name) exited with code \(first.exitCode).",
+                title: L10n.text("Container exited"),
+                body: L10n.text("\(first.name) exited with code \(first.exitCode)."),
                 destination: .section(.containers, id: first.containerID),
                 category: .container
             )
@@ -31,8 +31,8 @@ enum ContainerCrashDigest {
         let remainder = unique.count - shown.count
         return AppNotification(
             identifier: identifier,
-            title: "\(unique.count) containers exited",
-            body: remainder > 0 ? "\(names) and \(remainder) more." : "\(names).",
+            title: L10n.text("\(unique.count) containers exited"),
+            body: remainder > 0 ? L10n.text("\(names) and \(remainder) more.") : L10n.text("\(names)."),
             // No single container to select, so this lands on the list.
             destination: .section(.containers, id: nil),
             category: .container

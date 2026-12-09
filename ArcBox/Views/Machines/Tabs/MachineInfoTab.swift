@@ -14,9 +14,15 @@ struct MachineInfoTab: View {
                     if let ip = machine.ipAddress {
                         InfoRow(label: "IP", value: ip)
                     }
-                    InfoRow(label: "Created", value: machine.createdAt.formatted())
+                    InfoRow(
+                        label: "Created",
+                        value: machine.createdAt.formatted(
+                            Date.FormatStyle(date: .numeric, time: .shortened, locale: AppLanguage.current.locale)))
                     if let startedAt = machine.startedAt {
-                        InfoRow(label: "Started", value: startedAt.formatted())
+                        InfoRow(
+                            label: "Started",
+                            value: startedAt.formatted(
+                                Date.FormatStyle(date: .numeric, time: .shortened, locale: AppLanguage.current.locale)))
                     }
                 }
                 .infoSectionStyle()
@@ -32,7 +38,7 @@ struct MachineInfoTab: View {
 
                 // Resources section
                 section("Resources") {
-                    InfoRow(label: "CPU", value: "\(machine.cpuCores) cores")
+                    InfoRow(label: "CPU", value: L10n.text("\(machine.cpuCores) cores"))
                     InfoRow(label: "Memory", value: "\(machine.memoryGB) GB")
                     InfoRow(label: "Disk", value: "\(machine.diskGB) GB")
                 }
@@ -61,8 +67,9 @@ struct MachineInfoTab: View {
                             InfoRow(
                                 label: mount.hostPath,
                                 value: mount.readOnly
-                                    ? "\(mount.guestPath) (read-only)"
-                                    : mount.guestPath
+                                    ? L10n.text("\(mount.guestPath) (read-only)")
+                                    : mount.guestPath,
+                                verbatimLabel: true
                             )
                         }
                     }
@@ -73,7 +80,7 @@ struct MachineInfoTab: View {
     }
 
     @ViewBuilder
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))

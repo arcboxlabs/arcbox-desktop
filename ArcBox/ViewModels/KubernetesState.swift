@@ -16,7 +16,7 @@ enum KubernetesLifecycle: Equatable {
     case starting
     case ready
     case stopping
-    case failed(Operation, String)
+    case failed(Operation, ResourceMessage)
 
     var toggleIsOn: Bool {
         switch self {
@@ -40,7 +40,7 @@ enum KubernetesLifecycle: Equatable {
 enum KubernetesStreamPhase: Equatable {
     case connecting
     case live
-    case reconnecting(attempt: Int, lastError: String?)
+    case reconnecting(attempt: Int, lastError: ResourceMessage?)
 }
 
 struct KubernetesStatus: Equatable, Sendable {
@@ -117,7 +117,7 @@ final class KubernetesState {
     func checkStatus(client: (any KubernetesControlClient)?) async {
         guard let client else {
             statusGeneration &+= 1
-            lifecycle = .failed(.status, "ArcBox daemon is unavailable.")
+            lifecycle = .failed(.status, .localized("ArcBox daemon is unavailable."))
             return
         }
 
@@ -154,13 +154,13 @@ final class KubernetesState {
                 "Error checking Kubernetes status: \(error.localizedDescription, privacy: .private)"
             )
             ErrorReporting.capture(error, domain: .kubernetes, operation: "check_status")
-            lifecycle = .failed(.status, ArcBoxClient.userMessage(for: error))
+            lifecycle = .failed(.status, ResourceMessage(clientError: error))
         }
     }
 
     func start(client: (any KubernetesControlClient)?) async {
         guard let client else {
-            lifecycle = .failed(.start, "ArcBox daemon is unavailable.")
+            lifecycle = .failed(.start, .localized("ArcBox daemon is unavailable."))
             return
         }
         switch lifecycle {
@@ -193,7 +193,7 @@ final class KubernetesState {
             }
 
             endSession()
-            lifecycle = .failed(.start, "Kubernetes failed to start within 60 seconds.")
+            lifecycle = .failed(.start, .localized("Kubernetes failed to start within 60 seconds."))
             Log.pods.warning("Kubernetes start timed out after 60s")
         } catch is CancellationError {
             lifecycle = previousLifecycle
@@ -203,13 +203,13 @@ final class KubernetesState {
             )
             ErrorReporting.capture(error, domain: .kubernetes, operation: "start")
             endSession()
-            lifecycle = .failed(.start, ArcBoxClient.userMessage(for: error))
+            lifecycle = .failed(.start, ResourceMessage(clientError: error))
         }
     }
 
     func stop(client: (any KubernetesControlClient)?) async {
         guard let client else {
-            lifecycle = .failed(.stop, "ArcBox daemon is unavailable.")
+            lifecycle = .failed(.stop, .localized("ArcBox daemon is unavailable."))
             return
         }
         switch lifecycle {
@@ -236,7 +236,7 @@ final class KubernetesState {
                 "Error stopping Kubernetes: \(error.localizedDescription, privacy: .private)"
             )
             ErrorReporting.capture(error, domain: .kubernetes, operation: "stop")
-            lifecycle = .failed(.stop, ArcBoxClient.userMessage(for: error))
+            lifecycle = .failed(.stop, ResourceMessage(clientError: error))
         }
     }
 
@@ -350,7 +350,7 @@ final class KubernetesState {
             }
             model.streamPhase = .reconnecting(
                 attempt: retry.failures,
-                lastError: failure.map { ArcBoxClient.userMessage(for: $0) }
+                lastError: failure.map(ResourceMessage.init(clientError:))
             )
             do {
                 try await Task.sleep(for: attempt.delay)

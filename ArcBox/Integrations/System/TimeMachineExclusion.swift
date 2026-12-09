@@ -11,7 +11,9 @@ nonisolated enum TimeMachineExclusionError: LocalizedError {
         case .commandFailed(let detail):
             detail
         case .timedOut(let timeout):
-            "tmutil did not finish within \(timeout.formatted(.units(allowed: [.seconds], width: .wide)))."
+            L10n.text(
+                "tmutil did not finish within \(timeout.formatted(.units(allowed: [.seconds], width: .wide).locale(AppLanguage.current.locale)))."
+            )
         }
     }
 }

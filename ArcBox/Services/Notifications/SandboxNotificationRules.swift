@@ -30,9 +30,9 @@ struct SandboxNotificationRules {
             let reason = Self.attribute("error", of: event)
             return Self.failure(
                 event,
-                title: "Sandbox failed",
+                title: L10n.text("Sandbox failed"),
                 body: reason.map { "\(Self.name(of: event)) — \($0)" }
-                    ?? "\(Self.name(of: event)) stopped with an unrecoverable error."
+                    ?? L10n.text("\(Self.name(of: event)) stopped with an unrecoverable error.")
             )
 
         case .stopped, .removed:
@@ -56,15 +56,17 @@ struct SandboxNotificationRules {
 
         // On `idle`, "error" means the session broke before an exit was seen.
         if let error = Self.attribute("error", of: event) {
-            return Self.failure(event, title: "Sandbox execution failed", body: "\(name) — \(error)")
+            return Self.failure(event, title: L10n.text("Sandbox execution failed"), body: "\(name) — \(error)")
         }
         if let signal = Self.attribute("signal", of: event) {
             return Self.failure(
-                event, title: "Sandbox execution killed", body: "\(name) was killed by \(signal).")
+                event, title: L10n.text("Sandbox execution killed"), body: L10n.text("\(name) was killed by \(signal).")
+            )
         }
         if let exitCode = Self.attribute("exit_code", of: event).flatMap(Int.init), exitCode != 0 {
             return Self.failure(
-                event, title: "Sandbox execution failed", body: "\(name) exited with code \(exitCode).")
+                event, title: L10n.text("Sandbox execution failed"),
+                body: L10n.text("\(name) exited with code \(exitCode)."))
         }
 
         guard let startedAt else { return nil }
@@ -72,8 +74,8 @@ struct SandboxNotificationRules {
         guard elapsed >= Self.minimumSuccessDuration else { return nil }
         return Self.success(
             event,
-            title: "Sandbox execution finished",
-            body: "\(name) finished in \(Self.formatted(elapsed))."
+            title: L10n.text("Sandbox execution finished"),
+            body: L10n.text("\(name) finished in \(Self.formatted(elapsed)).")
         )
     }
 
@@ -127,6 +129,8 @@ struct SandboxNotificationRules {
 
     private static func formatted(_ elapsed: TimeInterval) -> String {
         Duration.seconds(Int(elapsed))
-            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated))
+            .formatted(
+                .units(allowed: [.hours, .minutes, .seconds], width: .abbreviated).locale(
+                    Locale(identifier: AppLanguage.current.rawValue)))
     }
 }

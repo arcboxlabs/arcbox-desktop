@@ -49,20 +49,24 @@ struct OnboardingMigrationPreview: Equatable {
     var confirmationMessages: [String] {
         var messages: [String] = []
         if !replacements.containers.isEmpty {
-            messages.append("ArcBox containers will be replaced: \(replacements.containers.joined(separator: ", ")).")
+            messages.append(
+                L10n.text("ArcBox containers will be replaced: \(replacements.containers.joined(separator: ", "))."))
         }
         if !replacements.volumes.isEmpty {
             messages.append(
-                "Existing ArcBox volume data will be replaced: \(replacements.volumes.joined(separator: ", ")).")
+                L10n.text(
+                    "Existing ArcBox volume data will be replaced: \(replacements.volumes.joined(separator: ", "))."))
         }
         if !replacements.networks.isEmpty {
-            messages.append("ArcBox networks will be replaced: \(replacements.networks.joined(separator: ", ")).")
+            messages.append(
+                L10n.text("ArcBox networks will be replaced: \(replacements.networks.joined(separator: ", "))."))
         }
         if !replacements.imageTags.isEmpty {
-            messages.append("ArcBox image tags will be replaced: \(replacements.imageTags.joined(separator: ", ")).")
+            messages.append(
+                L10n.text("ArcBox image tags will be replaced: \(replacements.imageTags.joined(separator: ", "))."))
         }
         if stopsSourceContainers {
-            messages.append("Source containers using migrated volumes will be stopped.")
+            messages.append(L10n.text("Source containers using migrated volumes will be stopped."))
         }
         return messages
     }
@@ -102,7 +106,9 @@ struct OnboardingMigrationProgress: Equatable {
 @Observable
 @MainActor
 final class OnboardingMigrationModel {
-    enum State: Equatable {
+    typealias State = MigrationState<String>
+
+    enum MigrationState<Failure: Equatable>: Equatable {
         case idle
         case checking
         case unavailable
@@ -111,7 +117,7 @@ final class OnboardingMigrationModel {
         case preparing(OnboardingMigrationPreview)
         case migrating(OnboardingMigrationPreview, OnboardingMigrationProgress)
         case completed(OnboardingMigrationPreview, warnings: [String])
-        case failed(OnboardingMigrationPreview?, message: String)
+        case failed(OnboardingMigrationPreview?, message: Failure)
 
         var isExecuting: Bool {
             switch self {
@@ -123,7 +129,22 @@ final class OnboardingMigrationModel {
         }
     }
 
-    private(set) var state: State = .idle
+    private var storedState: MigrationState<ResourceMessage> = .idle
+
+    /// Resolve the failure when read so an open migration page follows the selected language.
+    var state: State {
+        switch storedState {
+        case .idle: .idle
+        case .checking: .checking
+        case .unavailable: .unavailable
+        case .empty(let source): .empty(source)
+        case .review(let preview): .review(preview)
+        case .preparing(let preview): .preparing(preview)
+        case .migrating(let preview, let progress): .migrating(preview, progress)
+        case .completed(let preview, let warnings): .completed(preview, warnings: warnings)
+        case .failed(let preview, let message): .failed(preview, message: message.text)
+        }
+    }
 
     // A lost stream does not cancel the migration running in the daemon.
     private(set) var migrationMayBeRunning = false
@@ -151,8 +172,15 @@ final class OnboardingMigrationModel {
     @ObservationIgnored
     private var isTerminating = false
 
-    private static let migrationUpdateRequiredMessage =
+    private static let migrationUpdateRequiredMessage = ResourceMessage.localized(
         "ArcBox cannot verify which resources will be replaced. Update and restart ArcBox before migrating."
+    )
+
+    private struct RuntimeNotReady: Error {}
+
+    private static func failureMessage(_ error: any Error) -> ResourceMessage {
+        error is RuntimeNotReady ? .localized("ArcBox runtime is not ready.") : ResourceMessage(clientError: error)
+    }
 
     private static var prepareCallOptions: CallOptions {
         var options = CallOptions.defaults
@@ -165,7 +193,7 @@ final class OnboardingMigrationModel {
             detectSource: { try await DockerContextManager.detectMigrationSource() },
             prepareMigration: { request in
                 guard let client = clientProvider() else {
-                    throw RPCError(code: .failedPrecondition, message: "ArcBox runtime is not ready.")
+                    throw RuntimeNotReady()
                 }
                 return try await client.migration.prepareMigration(
                     request,
@@ -174,7 +202,7 @@ final class OnboardingMigrationModel {
             },
             runMigrationStream: { request, receive in
                 guard let client = clientProvider() else {
-                    throw RPCError(code: .failedPrecondition, message: "ArcBox runtime is not ready.")
+                    throw RuntimeNotReady()
                 }
                 return try await client.migration.runMigration(request) { response in
                     for try await event in response.messages {
@@ -210,7 +238,7 @@ final class OnboardingMigrationModel {
             await previewTask.value
             return
         }
-        state = .checking
+        storedState = .checking
         let task = Task {
             await fetchPreview()
             previewTask = nil
@@ -222,7 +250,7 @@ final class OnboardingMigrationModel {
     private func fetchPreview() async {
         do {
             guard let source = try await detectSource() else {
-                state = .unavailable
+                storedState = .unavailable
                 return
             }
             try Task.checkCancellation()
@@ -236,27 +264,27 @@ final class OnboardingMigrationModel {
             let response = try await prepareMigration(request)
             try Task.checkCancellation()
             guard response.hasPlan else {
-                state = .failed(
+                storedState = .failed(
                     nil,
-                    message: "ArcBox returned an incomplete migration preview."
+                    message: .localized("ArcBox returned an incomplete migration preview.")
                 )
                 return
             }
             guard response.hasReplacements else {
-                state = .failed(nil, message: Self.migrationUpdateRequiredMessage)
+                storedState = .failed(nil, message: Self.migrationUpdateRequiredMessage)
                 return
             }
 
             let preview = OnboardingMigrationPreview(source: source, response: response)
             if preview.totalResourceCount == 0 && preview.unsupportedResources.isEmpty {
-                state = .empty(source)
+                storedState = .empty(source)
             } else {
-                state = .review(preview)
+                storedState = .review(preview)
             }
         } catch is CancellationError {
-            state = .idle
+            storedState = .idle
         } catch {
-            state = .failed(nil, message: ArcBoxClient.userMessage(for: error))
+            storedState = .failed(nil, message: Self.failureMessage(error))
         }
     }
 
@@ -264,10 +292,10 @@ final class OnboardingMigrationModel {
         guard
             !isTerminating,
             migrationTask == nil,
-            case .review(let preview) = state,
+            case .review(let preview) = storedState,
             preview.canRun
         else { return }
-        state = .preparing(preview)
+        storedState = .preparing(preview)
         migrationTask = Task {
             await runMigration(preview)
             migrationTask = nil
@@ -298,31 +326,32 @@ final class OnboardingMigrationModel {
 
             prepared = try await prepareMigration(prepareRequest)
             guard prepared.unsupportedResources.isEmpty else {
-                state = .failed(
+                storedState = .failed(
                     nil,
-                    message: prepared.unsupportedResources.joined(separator: "\n")
+                    message: .verbatim(prepared.unsupportedResources.joined(separator: "\n"))
                 )
                 return
             }
             guard preview.matches(prepared) else {
-                state = .failed(
+                storedState = .failed(
                     nil,
                     message:
                         prepared.hasReplacements
-                        ? "The migration plan changed after the preview. Review the updated plan before continuing."
+                        ? .localized(
+                            "The migration plan changed after the preview. Review the updated plan before continuing.")
                         : Self.migrationUpdateRequiredMessage
                 )
                 return
             }
             guard !prepared.planID.isEmpty else {
-                state = .failed(
+                storedState = .failed(
                     preview,
-                    message: "ArcBox did not return an executable migration plan."
+                    message: .localized("ArcBox did not return an executable migration plan.")
                 )
                 return
             }
         } catch {
-            state = .failed(preview, message: ArcBoxClient.userMessage(for: error))
+            storedState = .failed(preview, message: Self.failureMessage(error))
             return
         }
 
@@ -331,7 +360,7 @@ final class OnboardingMigrationModel {
         runRequest.allowReplacements = true
         migrationMayBeRunning = true
 
-        state = .migrating(
+        storedState = .migrating(
             preview,
             OnboardingMigrationProgress(
                 phase: "prepare",
@@ -360,25 +389,25 @@ final class OnboardingMigrationModel {
             } catch let error as RPCError {
                 if error.code == .notFound {
                     migrationMayBeRunning = false
-                    state = .failed(
+                    storedState = .failed(
                         preview,
-                        message:
-                            "The ArcBox daemon restarted before migration completed. "
-                            + "Review the source environment before trying again."
+                        message: .localized(
+                            "The ArcBox daemon restarted before migration completed. Review the source environment before trying again."
+                        )
                     )
                     return
                 }
                 guard Self.shouldReconnect(after: error.code) else {
-                    state = .failed(preview, message: ArcBoxClient.userMessage(for: error))
+                    storedState = .failed(preview, message: Self.failureMessage(error))
                     return
                 }
             } catch {
-                state = .failed(preview, message: ArcBoxClient.userMessage(for: error))
+                storedState = .failed(preview, message: Self.failureMessage(error))
                 return
             }
 
             guard !isTerminating else { break }
-            state = .migrating(
+            storedState = .migrating(
                 preview,
                 OnboardingMigrationProgress(
                     phase: "reconnecting",
@@ -396,12 +425,13 @@ final class OnboardingMigrationModel {
             retryDelaySeconds = min(retryDelaySeconds * 2, 8)
         } while !Task.isCancelled && !isTerminating
 
-        state = .failed(
+        storedState = .failed(
             preview,
-            message:
-                "ArcBox could not confirm whether migration finished. "
-                + "The runtime will stay running to avoid interrupting it. "
-                + "Review both environments before trying again."
+            message: .localized(
+                """
+                ArcBox could not confirm whether migration finished. The runtime will stay running to avoid interrupting it. \
+                Review both environments before trying again.
+                """)
         )
     }
 
@@ -416,17 +446,17 @@ final class OnboardingMigrationModel {
         if event.done {
             migrationMayBeRunning = false
             if event.success {
-                state = .completed(preview, warnings: event.warnings)
+                storedState = .completed(preview, warnings: event.warnings)
             } else {
-                state = .failed(
+                storedState = .failed(
                     preview,
-                    message: event.message.isEmpty ? "Migration failed." : event.message
+                    message: event.message.isEmpty ? .localized("Migration failed.") : .verbatim(event.message)
                 )
             }
             return
         }
 
-        state = .migrating(
+        storedState = .migrating(
             preview,
             OnboardingMigrationProgress(
                 phase: event.phase,

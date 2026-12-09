@@ -16,7 +16,7 @@ class MachineTerminalSession {
         case connecting
         case connected
         case disconnected
-        case error(String)
+        case error(ResourceMessage)
     }
 
     var state: State = .idle
@@ -96,7 +96,7 @@ class MachineTerminalSession {
                 guard !Task.isCancelled else { return }
                 await MainActor.run { [weak self] in
                     guard let self, self.sessionGeneration == generation else { return }
-                    self.state = .error(ArcBoxClient.userMessage(for: error))
+                    self.state = .error(ResourceMessage(clientError: error))
                 }
             }
 

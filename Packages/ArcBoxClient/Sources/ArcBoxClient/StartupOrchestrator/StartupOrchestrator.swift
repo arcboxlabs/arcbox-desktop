@@ -71,7 +71,7 @@ public final class StartupOrchestrator {
         guard isReady else { return nil }
         if case .error(let message) = daemonManager.state { return message }
         if case .failed(let reason) = daemonManager.systemRuntimeIssue {
-            return reason.isEmpty ? "The Docker runtime failed to start." : reason
+            return reason.isEmpty ? ClientLocalization.text("The Docker runtime failed to start.") : reason
         }
         return nil
     }
@@ -282,7 +282,7 @@ public final class StartupOrchestrator {
         try checkCancellation()
 
         if case .error = daemonManager.state {
-            throw StartupError.stepFailed("Force re-register failed")
+            throw StartupError.stepFailed(ClientLocalization.text("Force re-register failed"))
         }
 
         daemonManager.connectAndWatch(client: client)
@@ -302,10 +302,11 @@ public final class StartupOrchestrator {
             // Where it got stuck is the whole question — "unreachable" on its own says only
             // that the poll ran out, and files every distinct cause under one heading.
             throw StartupError.stepFailed(
-                """
-                Daemon unreachable after force re-register recovery (\(totalSeconds)s total, \
-                state \(daemonManager.state.label), setup \(daemonManager.setupPhase))
-                """)
+                ClientLocalization.text(
+                    """
+                    Daemon unreachable after force re-register recovery (\(totalSeconds)s total, \
+                    state \(daemonManager.state.label), setup \(String(describing: daemonManager.setupPhase)))
+                    """))
         }
     }
 
@@ -350,11 +351,18 @@ public final class StartupOrchestrator {
     static func restartWarning(listing machines: [Arcbox_V1_MachineSummary]) -> String {
         let names = machines.filter { $0.id != "default" && ["running", "starting"].contains($0.state) }.map(\.name)
         guard !names.isEmpty else {
-            return "Retrying restarts the ArcBox daemon, which stops any running machines and macOS virtual machines."
+            return ClientLocalization.text(
+                "Retrying restarts the ArcBox daemon, which stops any running machines and macOS virtual machines.")
         }
-        let running = names.count == 1 ? "the running machine" : "the running machines"
-        return "Retrying restarts the ArcBox daemon, which stops \(running) \(names.formatted(.list(type: .and))), "
-            + "as well as any running macOS virtual machines."
+        let list = names.formatted(.list(type: .and).locale(ClientLocalization.locale))
+        if names.count == 1 {
+            return ClientLocalization.text(
+                "Retrying restarts the ArcBox daemon, which stops the running machine \(list), as well as any running macOS virtual machines."
+            )
+        }
+        return ClientLocalization.text(
+            "Retrying restarts the ArcBox daemon, which stops the running machines \(list), as well as any running macOS virtual machines."
+        )
     }
 
     /// Human-readable cause of a daemon `FAILED` setup phase, for the retryable
@@ -369,7 +377,7 @@ public final class StartupOrchestrator {
 
     private var daemonFailureMessage: String {
         let reason = daemonManager.setupMessage
-        return reason.isEmpty ? "Daemon reported a fatal setup failure" : reason
+        return reason.isEmpty ? ClientLocalization.text("Daemon reported a fatal setup failure") : reason
     }
 
     private var isCancellationRequested: Bool {

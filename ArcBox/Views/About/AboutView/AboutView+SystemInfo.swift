@@ -2,7 +2,7 @@ import AppKit
 
 extension AboutViewController {
     var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? L10n.text("Unknown")
     }
 
     var buildNumber: String {
@@ -13,7 +13,7 @@ extension AboutViewController {
         guard let url = Bundle.main.url(forResource: "arcbox", withExtension: "version"),
             let content = try? String(contentsOf: url, encoding: .utf8)
         else {
-            return "Unknown"
+            return L10n.text("Unknown")
         }
         return content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -29,17 +29,18 @@ extension AboutViewController {
         #elseif arch(x86_64)
             return "Intel (x86_64)"
         #else
-            return "Unknown"
+            return L10n.text("Unknown")
         #endif
     }
 
     var systemInfo: String {
-        """
-        Desktop App: \(appVersion) (\(buildNumber))
-        ArcBox Daemon: \(daemonVersion)
-        macOS: \(macOSVersion)
-        Architecture: \(architecture)
-        """
+        L10n.text(
+            """
+            Desktop App: \(appVersion) (\(buildNumber))
+            ArcBox Daemon: \(daemonVersion)
+            macOS: \(macOSVersion)
+            Architecture: \(architecture)
+            """)
     }
 
     @objc func copySystemInfo() {

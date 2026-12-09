@@ -12,20 +12,21 @@ struct RuntimeStorageBanner: View {
             banner(
                 title: "Runtime storage remains protected",
                 message: recovery.phase == .complete
-                    ? "Storage checks completed. Use Recover Read-Write to verify writes and resume workloads."
-                    : "Recovery did not complete. Review the diagnostics before trying again.")
+                    ? L10n.text(
+                        "Storage checks completed. Use Recover Read-Write to verify writes and resume workloads.")
+                    : L10n.text("Recovery did not complete. Review the diagnostics before trying again."))
         } else if let health = daemon.storageHealth, !health.affectedVolumes.isEmpty,
             daemon.isDockerReady || !daemon.storageHealthIsCurrent
         {
             banner(
                 title: "Runtime storage needs attention",
                 message: daemon.storageHealthIsCurrent
-                    ? "Storage writes are unavailable. Existing workloads may also be affected."
-                    : "The last storage observation reported a failure. Current storage health is unknown.")
+                    ? L10n.text("Storage writes are unavailable. Existing workloads may also be affected.")
+                    : L10n.text("The last storage observation reported a failure. Current storage health is unknown."))
         }
     }
 
-    private func banner(title: String, message: String) -> some View {
+    private func banner(title: LocalizedStringKey, message: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "externaldrive.badge.exclamationmark")
                 .foregroundStyle(.orange)

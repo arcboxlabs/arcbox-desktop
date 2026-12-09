@@ -12,16 +12,18 @@ struct ImageFilesTab: View {
         case inspectFailed(String)
         case resolutionFailed(String)
 
-        var errorDescription: String? {
+        var errorDescription: String? { message.text }
+
+        var message: ResourceMessage {
             switch self {
             case .dockerUnavailable:
-                return "Docker client is unavailable."
+                return .localized("Docker client is unavailable.")
             case .missingRootPath:
-                return "Image has no resolvable filesystem path."
+                return .localized("Image has no resolvable filesystem path.")
             case .inspectFailed(let reason):
-                return "Failed to inspect image: \(reason)"
+                return .localized("Failed to inspect image: \(reason)")
             case .resolutionFailed(let message):
-                return message
+                return .verbatim(message)
             }
         }
     }
@@ -33,7 +35,7 @@ struct ImageFilesTab: View {
     @State private var selectedPath: String?
     @State private var stack = LayerStack()
     @State private var resolvedRootFSMountPath: String?
-    @State private var errorMessage: String?
+    @State private var errorMessage: FileBrowserFailure?
     @State private var isLoadingRoot = false
     @State private var refreshToken = UUID()
     @State private var showHiddenFiles = LocalRootFSService.finderDefaultShowHiddenFiles()
@@ -93,8 +95,8 @@ struct ImageFilesTab: View {
                 }
             )
             .buttonStyle(.plain)
-            .help(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
-            .accessibilityLabel(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
+            .help(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
+            .accessibilityLabel(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
 
             Button(action: refresh) {
                 Image(systemName: "arrow.clockwise")
@@ -123,13 +125,13 @@ struct ImageFilesTab: View {
         if isLoadingRoot {
             VStack {
                 Spacer()
-                ProgressView("Loading files...")
+                ProgressView(L10n.text("Loading files..."))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()
             }
         } else if let errorMessage {
-            errorState(errorMessage)
+            errorState(errorMessage.text)
         } else if let rootURL = stack.rootURL {
             LocalRootFSOutlineView(
                 rootURL: rootURL,
@@ -144,7 +146,7 @@ struct ImageFilesTab: View {
                 onExcludedLayers: { stack.exclude($0) }
             )
         } else {
-            errorState("Image has no configured rootfs mount path.")
+            errorState(L10n.text("Image has no configured rootfs mount path."))
         }
     }
 
@@ -170,7 +172,7 @@ struct ImageFilesTab: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
 
-            Button(FilesTabPathResolution.retryTitle) {
+            Button(L10n.display(FilesTabPathResolution.retryTitle)) {
                 refresh()
             }
             .buttonStyle(.bordered)
@@ -216,19 +218,19 @@ struct ImageFilesTab: View {
         } catch let error as ImageFilesTabError {
             guard requestID == resolveTaskID, !Task.isCancelled else { return }
             resolvedRootFSMountPath = nil
-            errorMessage = error.localizedDescription
+            errorMessage = .message(error.message)
         } catch {
             guard requestID == resolveTaskID, !Task.isCancelled else { return }
-            errorMessage = GuestDataMount.unavailableMessage(subject: "This image's layers")
+            errorMessage = .exportUnavailable(subject: "This image's layers")
         }
     }
 
-    private static func unresolvedMessage(guestPaths: [String]) -> String {
+    private static func unresolvedMessage(guestPaths: [String]) -> FileBrowserFailure {
         switch LayerStack.unresolved(guestPaths: guestPaths) {
         case .noPaths, .outsideExport:
-            return "Image layer path is outside the guest data root."
+            return .message(.localized("Image layer path is outside the guest data root."))
         case .exportUnavailable:
-            return GuestDataMount.unavailableMessage(subject: "This image's layers")
+            return .exportUnavailable(subject: "This image's layers")
         }
     }
 
@@ -278,7 +280,7 @@ struct ImageFilesTab: View {
             return .resolved([])
         }
         guard let arcboxClient else {
-            return .failed("ArcBox daemon is unavailable.")
+            return .failed(L10n.text("ArcBox daemon is unavailable."))
         }
         var request = Arcbox_V1_ResolveImageFsRequest()
         request.topChainID = topChainID

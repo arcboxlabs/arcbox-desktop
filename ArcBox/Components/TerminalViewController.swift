@@ -17,7 +17,6 @@ final class TerminalViewController: NSViewController {
         terminalView.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
         terminalView.setAccessibilityElement(true)
         terminalView.setAccessibilityRole(.textArea)
-        terminalView.setAccessibilityLabel("Terminal")
         update(theme: theme)
     }
 
@@ -37,6 +36,7 @@ final class TerminalViewController: NSViewController {
     }
 
     func update(theme: String) {
+        terminalView.setAccessibilityLabel(L10n.text("Terminal"))
         TerminalAppearance.configure(terminalView, theme: theme)
     }
 }

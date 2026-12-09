@@ -9,7 +9,24 @@ final class RuntimeStorageRecoveryModel {
     private(set) var progress: Arcbox_V1_StorageRecoveryProgress?
     private(set) var mayBeRunning = false
     private(set) var isResettingDockerData = false
-    private(set) var errorMessage: String?
+    private enum Failure {
+        case rejected(ResourceMessage)
+        case interrupted(detail: ResourceMessage?)
+    }
+
+    private struct PreconditionFailure: Error {
+        let message: ResourceMessage
+    }
+
+    private var failure: Failure?
+    var errorMessage: String? {
+        switch failure {
+        case nil: nil
+        case .rejected(let reason): reason.text
+        case .interrupted(let detail):
+            [L10n.text(Self.interruptedMessage), detail?.text].compactMap(\.self).joined(separator: " ")
+        }
+    }
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var resetTask: Task<Void, Never>?
@@ -28,11 +45,11 @@ final class RuntimeStorageRecoveryModel {
     ) {
         self.init { action, receive in
             guard !migrationIsRunning() else {
-                throw RPCError(
-                    code: .failedPrecondition, message: "Wait for migration to finish before recovering storage.")
+                throw PreconditionFailure(
+                    message: .localized("Wait for migration to finish before recovering storage."))
             }
             guard let client = clientProvider() else {
-                throw RPCError(code: .failedPrecondition, message: "ArcBox runtime is not connected.")
+                throw PreconditionFailure(message: .localized("ArcBox runtime is not connected."))
             }
             var request = Arcbox_V1_RecoverStorageRequest()
             request.action = action
@@ -60,7 +77,7 @@ final class RuntimeStorageRecoveryModel {
         previousOperationID = progress?.operationID
         pendingTerminalReplay = nil
         progress = nil
-        errorMessage = nil
+        failure = nil
         mayBeRunning = true
         task = Task {
             defer { task = nil }
@@ -73,17 +90,20 @@ final class RuntimeStorageRecoveryModel {
                     }
                 }
                 if mayBeRunning {
-                    errorMessage = Self.interruptedMessage
+                    failure = .interrupted(detail: nil)
                 }
             } catch {
                 if progress?.phase.isTerminal == true { return }
-                if progress == nil, let rpc = error as? RPCError,
+                if let preconditionFailure = error as? PreconditionFailure {
+                    mayBeRunning = false
+                    failure = .rejected(preconditionFailure.message)
+                } else if progress == nil, let rpc = error as? RPCError,
                     [.failedPrecondition, .invalidArgument, .unimplemented].contains(rpc.code)
                 {
                     mayBeRunning = false
-                    errorMessage = ArcBoxClient.userMessage(for: error)
+                    failure = .rejected(ResourceMessage(clientError: error))
                 } else {
-                    errorMessage = "\(Self.interruptedMessage) \(ArcBoxClient.userMessage(for: error))"
+                    failure = .interrupted(detail: ResourceMessage(clientError: error))
                 }
             }
         }
@@ -138,7 +158,7 @@ final class RuntimeStorageRecoveryModel {
         }
         progress = next
         mayBeRunning = !next.phase.isTerminal
-        errorMessage = nil
+        failure = nil
     }
 
     func beginTermination() {
@@ -150,14 +170,15 @@ final class RuntimeStorageRecoveryModel {
         await resetTask?.value
     }
 
-    private static let interruptedMessage =
+    private static let interruptedMessage: String.LocalizationValue =
         "Recovery completion is unknown. ArcBox will keep the runtime running and wait for its recovery status. Do not start another recovery."
 }
 
 extension Arcbox_V1_StorageRecoveryProgress {
     var statusLabel: String {
         guard phase == .complete else { return phase.label }
-        return storageProtected ? "Storage checked; runtime remains stopped" : "Read-write recovery completed"
+        return storageProtected
+            ? L10n.text("Storage checked; runtime remains stopped") : L10n.text("Read-write recovery completed")
     }
 }
 
@@ -166,14 +187,14 @@ extension Arcbox_V1_StorageRecoveryProgress.Phase {
 
     var label: String {
         switch self {
-        case .stopping: "Stopping workloads"
-        case .preserving: "Preserving runtime disks"
-        case .checking: "Checking filesystems"
-        case .restarting: "Restarting runtime"
-        case .verifying: "Verifying writes"
-        case .complete: "Completed"
-        case .failed: "Recovery needs attention"
-        case .unspecified, .UNRECOGNIZED: "Waiting for recovery status"
+        case .stopping: L10n.text("Stopping workloads")
+        case .preserving: L10n.text("Preserving runtime disks")
+        case .checking: L10n.text("Checking filesystems")
+        case .restarting: L10n.text("Restarting runtime")
+        case .verifying: L10n.text("Verifying writes")
+        case .complete: L10n.text("Completed")
+        case .failed: L10n.text("Recovery needs attention")
+        case .unspecified, .UNRECOGNIZED: L10n.text("Waiting for recovery status")
         }
     }
 }

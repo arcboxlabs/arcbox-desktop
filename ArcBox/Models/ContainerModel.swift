@@ -10,7 +10,7 @@ enum ContainerState: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String { rawValue.capitalized }
+    var label: String { L10n.display(rawValue.capitalized) }
 
     var isRunning: Bool { self == .running }
 
@@ -115,10 +115,10 @@ struct ContainerViewModel: Identifiable, Hashable {
         let hours = Int(interval / 3600)
         let minutes = Int(interval / 60)
 
-        if days > 0 { return "\(days)d" }
-        if hours > 0 { return "\(hours)h" }
-        if minutes > 0 { return "\(minutes)m" }
-        return "< 1m"
+        if days > 0 { return L10n.text("\(days)d") }
+        if hours > 0 { return L10n.text("\(hours)h") }
+        if minutes > 0 { return L10n.text("\(minutes)m") }
+        return L10n.text("< 1m")
     }
 
     struct InfoIdentity: Hashable {

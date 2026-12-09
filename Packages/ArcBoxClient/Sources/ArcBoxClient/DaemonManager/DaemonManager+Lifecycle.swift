@@ -102,14 +102,15 @@ extension DaemonManager {
         let error = error as NSError
         let detail = "\(error.localizedDescription) [\(error.domain) \(error.code)]"
         guard let conflict = Self.conflictingLaunchAgent else {
-            return "Failed to register daemon: \(detail)"
+            return ClientLocalization.text("Failed to register daemon: \(detail)")
         }
-        return """
+        return ClientLocalization.text(
+            """
             Failed to register daemon: \(detail). launchd already runs \(Self.daemonLabel) from \
             \(conflict.path), which `abctl _install` installs; the copy inside ArcBox cannot \
             register while that one is loaded. Run `abctl _uninstall`, or remove that file and \
             log out and back in, then retry.
-            """
+            """)
     }
 
     /// A plist for our own label sitting where launchd loads it from. Apple's guidance on
@@ -153,7 +154,7 @@ extension DaemonManager {
         } catch {
             ClientLog.daemon.error("Force re-register failed: \(error.localizedDescription, privacy: .private)")
             errorMessage = error.localizedDescription
-            state = .error("Force re-register failed: \(error.localizedDescription)")
+            state = .error(ClientLocalization.text("Force re-register failed: \(error.localizedDescription)"))
         }
     }
 

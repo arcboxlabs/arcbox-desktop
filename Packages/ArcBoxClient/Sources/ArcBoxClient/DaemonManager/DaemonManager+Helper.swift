@@ -285,26 +285,29 @@ public enum HelperInstallError: LocalizedError, Sendable, Equatable {
     public var errorDescription: String? {
         switch self {
         case .bundledBinaryMissing(let name):
-            return "Bundled \(name) is missing from the app. Reinstall ArcBox."
+            return ClientLocalization.text("Bundled \(name) is missing from the app. Reinstall ArcBox.")
         case .approvalRequired:
-            return "Administrator approval is required to install or update the helper service."
+            return ClientLocalization.text(
+                "Administrator approval is required to install or update the helper service.")
         case .appleScriptUnavailable:
-            return "Could not start the administrator prompt to install the helper service."
+            return ClientLocalization.text("Could not start the administrator prompt to install the helper service.")
         case .userCanceled:
-            return """
+            return ClientLocalization.text(
+                """
                 Administrator approval is required to install the helper service \
                 (needed for /usr/local/bin/docker and DNS). Click Retry and enter your password.
-                """
+                """)
         case .installFailed(let message):
-            return "Helper install failed: \(message)"
+            return ClientLocalization.text("Helper install failed: \(message)")
         case .versionMismatch(let installed, let expected):
             let have = installed ?? "none"
             let want = expected ?? "unknown"
-            return """
+            return ClientLocalization.text(
+                """
                 Helper service is outdated (\(have); need \(want)). \
                 Click Retry and approve the administrator prompt, or run: \
                 sudo abctl _install --no-daemon --no-shell
-                """
+                """)
         }
     }
 }

@@ -153,7 +153,7 @@ extension ImagesViewModel {
             return false
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
         let parsed = parseImageReference(reference)
@@ -191,7 +191,7 @@ extension ImagesViewModel {
             return false
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
         do {
@@ -215,11 +215,11 @@ extension ImagesViewModel {
         lastError = nil
         guard let image = images.first(where: { $0.id == id }) else { return }
         guard image.canDelete else {
-            lastError = "Image is in use and cannot be deleted."
+            operationFailure = .localized("Image is in use and cannot be deleted.")
             return
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
 
@@ -240,8 +240,8 @@ extension ImagesViewModel {
 
     @discardableResult
     func applyImageDeletion(_ response: Operations.ImageDelete.Output, id: String) -> Bool {
-        if let message = response.deleteFailureMessage {
-            lastError = message
+        if let message = response.deleteFailure {
+            operationFailure = message
             return false
         }
         if selectedID == id { selectedID = nil }
@@ -250,18 +250,20 @@ extension ImagesViewModel {
 }
 
 extension Operations.ImageDelete.Output {
-    nonisolated var deleteFailureMessage: String? {
+    nonisolated var deleteFailure: ResourceMessage? {
         switch self {
         case .ok:
             nil
         case .notFound(let response):
-            (try? response.body.json.message) ?? "Image not found."
+            (try? response.body.json.message).map(ResourceMessage.verbatim) ?? .localized("Image not found.")
         case .conflict(let response):
-            (try? response.body.json.message) ?? "Docker cannot remove an image that is in use."
+            (try? response.body.json.message).map(ResourceMessage.verbatim)
+                ?? .localized("Docker cannot remove an image that is in use.")
         case .internalServerError(let response):
-            (try? response.body.json.message) ?? "Docker failed to remove the image."
+            (try? response.body.json.message).map(ResourceMessage.verbatim)
+                ?? .localized("Docker failed to remove the image.")
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }

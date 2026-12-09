@@ -18,11 +18,11 @@ struct ImageDetailView: View {
                             VStack(alignment: .leading, spacing: 16) {
                                 VStack(spacing: 0) {
                                     InfoRow(label: "ID", value: image.dockerId)
-                                    InfoRow(label: "Tag", value: "\(image.repository):\(image.tag)")
-                                    InfoRow(label: "Created", value: image.createdAgo)
-                                    InfoRow(label: "Size", value: image.sizeDisplay)
+                                    InfoRow(label: L10n.text("Tag"), value: "\(image.repository):\(image.tag)")
+                                    InfoRow(label: L10n.text("Created"), value: image.createdAgo)
+                                    InfoRow(label: L10n.text("Size"), value: image.sizeDisplay)
                                     if let platform = image.platformDisplay {
-                                        InfoRow(label: "Platform", value: platform)
+                                        InfoRow(label: L10n.text("Platform"), value: platform)
                                     }
                                 }
                                 .infoSectionStyle()

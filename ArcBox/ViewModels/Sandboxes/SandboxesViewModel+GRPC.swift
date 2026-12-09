@@ -19,7 +19,7 @@ extension SandboxesViewModel {
     }
 
     private func performLoadSandboxes(client: ArcBoxClient) async {
-        let isRefresh = loadState.beginLoading()
+        let isRefresh = listLoadPhase.beginLoading()
         let transitioning = transitioningIDs
         let existingByID = Dictionary(uniqueKeysWithValues: sandboxes.map { ($0.id, $0) })
         let metadata = SandboxMetadata.forMachine(activeMachineID)
@@ -52,12 +52,12 @@ extension SandboxesViewModel {
                 viewModels[i].isTransitioning = true
             }
             sandboxes = viewModels
-            loadState = .loaded
+            listLoadPhase = .loaded
             unsupportedReason = nil
             refreshError = nil
             lastSuccessfulListLoad = ContinuousClock().now
         } catch {
-            if loadState.cancelLoading(for: error, retainingLoadedContent: isRefresh) {
+            if listLoadPhase.cancelLoading(for: error, retainingLoadedContent: isRefresh) {
                 return
             }
             unsupportedReason = await Self.unsupportedReason(after: error, client: client)
@@ -65,15 +65,16 @@ extension SandboxesViewModel {
                 // Not a fault: no retry changes it, so it reaches neither Sentry nor PostHog.
                 Log.sandbox.info("Sandboxes cannot run on this host: \(unsupportedReason, privacy: .private)")
                 sandboxes = []
-                loadState = .failed(unsupportedReason)
+                listLoadPhase = .failed(.verbatim(unsupportedReason))
                 refreshError = nil
                 return
             }
             let message = reportError(error, operation: "list", surface: false)
-            refreshError = loadState.fail(
-                message,
-                retainingLoadedContent: isRefresh
-            )
+            refreshError =
+                listLoadPhase.fail(
+                    message,
+                    retainingLoadedContent: isRefresh
+                )?.text
         }
     }
 
@@ -127,7 +128,7 @@ extension SandboxesViewModel {
     ) async -> String? {
         lastError = nil
         guard let client else {
-            lastError = "ArcBox daemon is unavailable."
+            operationFailure = .localized("ArcBox daemon is unavailable.")
             return nil
         }
         let metadata = SandboxMetadata.forMachine(activeMachineID)
@@ -167,8 +168,10 @@ extension SandboxesViewModel {
                     Log.sandbox.warning(
                         "Sandbox create outcome is uncertain for ID \(request.id, privacy: .private(mask: .hash))"
                     )
-                    lastError =
-                        "Sandbox creation may still be completing. Close this sheet and check the list before retrying."
+                    operationFailure =
+                        .localized(
+                            "Sandbox creation may still be completing. Close this sheet and check the list before retrying."
+                        )
                     return nil
                 }
 

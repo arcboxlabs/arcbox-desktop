@@ -101,16 +101,14 @@ struct SystemSettingsView: View {
                         .controlSize(.small)
                 }
 
-                if let dockerContextError = appVM.dockerContextError {
-                    Label(dockerContextError, systemImage: "exclamationmark.triangle")
+                if let failure = appVM.dockerContextFailure {
+                    Label(failure.message, systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.red)
-                    if let retry = appVM.dockerContextRetry {
-                        Button("Try Again") {
-                            updateDockerContext(retry: retry)
-                        }
-                        .font(.caption)
+                    Button("Try Again") {
+                        updateDockerContext(retry: failure.retry)
                     }
+                    .font(.caption)
                 }
             }
 
@@ -119,7 +117,7 @@ struct SystemSettingsView: View {
                     Picker("Virtual machine backend", selection: $selectedBackend) {
                         ForEach(SystemVmBackend.allCases) { backend in
                             // `.disabled` leaves the menu item enabled; this disables it.
-                            Text(backend.label).tag(backend)
+                            Text(LocalizedStringKey(backend.label)).tag(backend)
                                 .selectionDisabled(!isSelectable(backend))
                         }
                     }
@@ -131,11 +129,11 @@ struct SystemSettingsView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Virtual machine backend")
-                        Text(Self.backendCaption)
+                        Text(LocalizedStringKey(Self.backendCaption))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if let availability = backendAvailabilityNote {
-                            Text(availability)
+                            Text(LocalizedStringKey(availability))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -239,8 +237,7 @@ struct SystemSettingsView: View {
     }
 
     private func updateDockerContext(retry: AppViewModel.DockerContextRetry) {
-        appVM.dockerContextError = nil
-        appVM.dockerContextRetry = nil
+        appVM.dockerContextFailure = nil
         isUpdatingDockerContext = true
         DockerContextManager.update(useArcBox: retry.useArcBox) { result in
             switch result {
@@ -248,18 +245,9 @@ struct SystemSettingsView: View {
                 if case let .preference(enabled) = retry {
                     switchContextAutomatically = enabled
                 }
-                appVM.dockerContextError = nil
-                appVM.dockerContextRetry = nil
+                appVM.dockerContextFailure = nil
             case let .failure(error):
-                let failure =
-                    switch retry {
-                    case .lifecycle: "The Docker context was not updated: "
-                    case .preference: "The Docker context setting was not changed: "
-                    }
-                appVM.dockerContextError =
-                    failure + "\(error.localizedDescription) "
-                    + "Check that the Docker CLI is installed and ~/.docker/config.json is writable, then try again."
-                appVM.dockerContextRetry = retry
+                appVM.dockerContextFailure = .init(retry: retry, underlyingError: error)
             }
             isUpdatingDockerContext = false
         }

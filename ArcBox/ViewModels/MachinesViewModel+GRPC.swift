@@ -66,7 +66,7 @@ extension MachinesViewModel {
                 return
             }
             let message = reportError(error, operation: "list", surface: false)
-            refreshError = loadState.fail(message, retainingLoadedContent: isRefresh)
+            refreshFailure = loadState.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 
@@ -93,7 +93,7 @@ extension MachinesViewModel {
     @discardableResult
     func createMachine(_ spec: MachineCreateSpec, client: ArcBoxClient?) async -> String? {
         guard let client else {
-            lastError = "ArcBox daemon is unavailable."
+            operationFailure = .localized("ArcBox daemon is unavailable.")
             return nil
         }
         var request = Arcbox_V1_CreateMachineRequest()

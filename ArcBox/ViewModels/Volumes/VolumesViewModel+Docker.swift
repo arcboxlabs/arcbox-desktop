@@ -48,7 +48,7 @@ extension VolumesViewModel {
             return false
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
         do {
@@ -94,7 +94,7 @@ extension VolumesViewModel {
             return false
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
 
@@ -187,7 +187,7 @@ extension VolumesViewModel {
     func removeVolume(_ name: String, docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         do {
@@ -206,8 +206,8 @@ extension VolumesViewModel {
 
     @discardableResult
     func applyVolumeDeletion(_ response: Operations.VolumeDelete.Output, name: String) -> Bool {
-        if let message = response.deleteFailureMessage {
-            lastError = message
+        if let message = response.deleteFailure {
+            operationFailure = message
             return false
         }
         if selectedID == name { selectedID = nil }
@@ -216,27 +216,27 @@ extension VolumesViewModel {
 }
 
 extension Operations.VolumeDelete.Output {
-    nonisolated var deleteFailureMessage: String? {
+    nonisolated var deleteFailure: ResourceMessage? {
         switch self {
         case .noContent:
             nil
         case .notFound(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Volume not found."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Volume not found.")
             }
         case .conflict(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Docker cannot remove a volume that is in use."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Docker cannot remove a volume that is in use.")
             }
         case .internalServerError(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Docker failed to remove the volume."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Docker failed to remove the volume.")
             }
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }

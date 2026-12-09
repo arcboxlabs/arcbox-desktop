@@ -13,7 +13,7 @@ struct VolumeViewModel: Identifiable, Hashable {
     var id: String { name }
 
     var sizeDisplay: String {
-        guard let bytes = sizeBytes else { return "N/A" }
+        guard let bytes = sizeBytes else { return L10n.text("N/A") }
         let mb = Double(bytes) / 1_000_000.0
         if mb >= 1000.0 {
             return String(format: "%.2f GB", mb / 1000.0)
@@ -31,10 +31,10 @@ struct VolumeViewModel: Identifiable, Hashable {
     var usageDisplay: String {
         if inUse {
             if containerNames.count == 1 {
-                return "Used by \(containerNames[0])"
+                return L10n.text("Used by \(containerNames[0])")
             }
-            return "Used by \(containerNames.count) containers"
+            return L10n.text("Used by \(containerNames.count) containers")
         }
-        return "Unused"
+        return L10n.text("Unused")
     }
 }

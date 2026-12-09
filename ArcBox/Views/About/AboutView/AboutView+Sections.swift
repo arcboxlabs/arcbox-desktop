@@ -6,7 +6,7 @@ extension AboutViewController {
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.setAccessibilityElement(true)
         icon.setAccessibilityRole(.image)
-        icon.setAccessibilityLabel("ArcBox application icon")
+        icon.setAccessibilityLabel(L10n.text("ArcBox application icon"))
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 80),
             icon.heightAnchor.constraint(equalToConstant: 80),
@@ -14,7 +14,7 @@ extension AboutViewController {
 
         let title = label("ArcBox", font: .boldSystemFont(ofSize: 26), alignment: .center)
         let version = label(
-            "Version \(appVersion) (\(buildNumber))",
+            L10n.text("Version \(appVersion) (\(buildNumber))"),
             font: .systemFont(ofSize: 13),
             color: .secondaryLabelColor,
             alignment: .center
@@ -26,10 +26,10 @@ extension AboutViewController {
 
     func versionInfoSection() -> NSView {
         let values = [
-            ("Desktop App", appVersion),
-            ("ArcBox Daemon", daemonVersion),
+            (L10n.text("Desktop App"), appVersion),
+            (L10n.text("ArcBox Daemon"), daemonVersion),
             ("macOS", macOSVersion),
-            ("Architecture", architecture),
+            (L10n.text("Architecture"), architecture),
         ]
         var rows: [NSView] = []
         for (index, value) in values.enumerated() {
@@ -39,7 +39,7 @@ extension AboutViewController {
             }
         }
         let copyButton = NSButton(
-            title: "Copy System Info",
+            title: L10n.text("Copy System Info"),
             target: self,
             action: #selector(copySystemInfo)
         )
@@ -49,7 +49,7 @@ extension AboutViewController {
             accessibilityDescription: nil
         )
         copyButton.imagePosition = .imageLeading
-        copyButton.toolTip = "Copy ArcBox and system version information"
+        copyButton.toolTip = L10n.text("Copy ArcBox and system version information")
         copyButton.setAccessibilityHelp(copyButton.toolTip)
 
         return verticalStack([card(containing: verticalStack(rows, spacing: 0)), copyButton], spacing: 6)
@@ -62,7 +62,7 @@ extension AboutViewController {
         showReleases([])
         return verticalStack(
             [
-                label("What's New", font: .systemFont(ofSize: 13, weight: .semibold)),
+                label(L10n.text("What's New"), font: .systemFont(ofSize: 13, weight: .semibold)),
                 changelogContent,
             ], spacing: 12)
     }
@@ -74,7 +74,7 @@ extension AboutViewController {
         }
         guard !releases.isEmpty else {
             let empty = label(
-                "No changelog available.",
+                L10n.text("No changelog available."),
                 font: .systemFont(ofSize: 13),
                 color: .tertiaryLabelColor,
                 alignment: .center
@@ -95,7 +95,7 @@ extension AboutViewController {
             padded(
                 linkButton(
                     icon: "arrow.up.right",
-                    title: "View Full Changelog",
+                    title: L10n.text("View Full Changelog"),
                     url: "https://github.com/arcboxlabs/arcbox-desktop/releases"
                 ),
                 horizontal: 12,
@@ -108,14 +108,14 @@ extension AboutViewController {
     func helpSection() -> NSView {
         let grid = NSGridView(views: [
             [
-                linkButton(icon: "book", title: "Documentation", url: "https://arcbox.link/docs"),
-                linkButton(icon: "lifepreserver", title: "Support", url: "https://arcbox.link/dsup"),
+                linkButton(icon: "book", title: L10n.text("Documentation"), url: "https://arcbox.link/docs"),
+                linkButton(icon: "lifepreserver", title: L10n.text("Support"), url: "https://arcbox.link/dsup"),
             ],
             [
-                linkButton(icon: "tag", title: "Release Notes", url: "https://arcbox.link/dreleases"),
+                linkButton(icon: "tag", title: L10n.text("Release Notes"), url: "https://arcbox.link/dreleases"),
                 linkButton(
                     icon: "chevron.left.forwardslash.chevron.right",
-                    title: "Source Code",
+                    title: L10n.text("Source Code"),
                     url: "https://github.com/arcboxlabs/arcbox-desktop"
                 ),
             ],
@@ -127,7 +127,7 @@ extension AboutViewController {
         }
         return verticalStack(
             [
-                label("Help & Support", font: .systemFont(ofSize: 13, weight: .semibold)),
+                label(L10n.text("Help & Support"), font: .systemFont(ofSize: 13, weight: .semibold)),
                 grid,
             ], spacing: 12)
     }
@@ -135,13 +135,13 @@ extension AboutViewController {
     func footerSection() -> NSView {
         let year = Calendar.current.component(.year, from: Date())
         let copyright = label(
-            "© 2024–\(year) ArcBox Labs. All rights reserved.",
+            L10n.text("© 2024–\(String(year)) ArcBox Labs. All rights reserved."),
             font: .systemFont(ofSize: 11),
             color: .tertiaryLabelColor,
             alignment: .center
         )
         let notices = NSButton(
-            title: "Third-Party Notices",
+            title: L10n.text("Third-Party Notices"),
             target: self,
             action: #selector(showThirdPartyNotices(_:))
         )
@@ -149,7 +149,7 @@ extension AboutViewController {
         notices.isBordered = false
         notices.font = .systemFont(ofSize: 11)
         notices.contentTintColor = .linkColor
-        notices.toolTip = "Licenses and source code of the open-source software in ArcBox"
+        notices.toolTip = L10n.text("Licenses and source code of the open-source software in ArcBox")
         notices.setAccessibilityHelp(notices.toolTip)
         let stack = verticalStack([copyright, notices], spacing: 6)
         stack.alignment = .centerX
