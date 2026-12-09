@@ -37,7 +37,7 @@ struct GeneralSettingsView: View {
                     )
                 )
                 if let loginItemErrorMessage {
-                    Label(loginItemErrorMessage, systemImage: "exclamationmark.triangle")
+                    Label(L10n.display(loginItemErrorMessage), systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.red)
                     Button("Open Login Items Settings") {
@@ -182,7 +182,7 @@ struct GeneralSettingsView: View {
         .alert("External terminal not available", isPresented: $isShowingExternalTerminalSelectionError) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(externalTerminalSelectionErrorMessage)
+            Text(verbatim: L10n.display(externalTerminalSelectionErrorMessage))
         }
     }
 
@@ -302,7 +302,7 @@ struct GeneralSettingsView: View {
             loginItemErrorMessage = "macOS requires approval before ArcBox can start at login."
         } else if let operationError {
             loginItemErrorMessage =
-                "The login item was not changed: \(operationError.localizedDescription)"
+                L10n.text("The login item was not changed: \(operationError.localizedDescription)")
         } else {
             loginItemErrorMessage = "macOS did not apply the requested login item setting."
         }

@@ -1,9 +1,13 @@
 import AppKit
+import ArcBoxClient
 import Foundation
+import Observation
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private(set) var coordinator: ApplicationCoordinator?
+
+    private var menuTitleUpdates: [() -> Void] = []
 
     static func main() {
         let application = NSApplication.shared
@@ -23,7 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         AppPreferences.registerDefaults()
+        ClientLocalization.useLocale { AppLanguage.current.locale }
         installMainMenu()
+        observeLanguage()
         guard !Self.isTestHost else { return }
         Self.initSentry()
         Self.initPostHog()
@@ -101,6 +107,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         coordinator?.showMigrationAssistant()
     }
 
+    private func observeLanguage() {
+        withObservationTracking {
+            _ = AppLanguage.current
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.coordinator?.isTerminating != true else { return }
+                self.observeLanguage()
+                self.menuTitleUpdates.forEach { $0() }
+                self.coordinator?.refreshWindowLanguage()
+                refreshAboutWindowLanguage()
+                refreshThirdPartyNoticesWindowLanguage()
+            }
+        }
+    }
+
+    private func localizedMenu(_ title: String.LocalizationValue) -> NSMenu {
+        let menu = NSMenu()
+        setLocalizedTitle(title) { text in
+            menu.title = text
+            menu.supermenu?.items.first { $0.submenu === menu }?.title = text
+        }
+        return menu
+    }
+
+    private func setLocalizedTitle(_ title: String.LocalizationValue, apply: @escaping (String) -> Void) {
+        let update = { apply(L10n.text(title)) }
+        update()
+        menuTitleUpdates.append(update)
+    }
+
     private func installMainMenu() {
         let mainMenu = NSMenu()
         let appItem = NSMenuItem()
@@ -146,8 +182,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             ))
         menu.addItem(.separator())
 
-        let servicesItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
-        let servicesMenu = NSMenu(title: "Services")
+        let servicesItem = NSMenuItem()
+        setLocalizedTitle("Services") { servicesItem.title = $0 }
+        let servicesMenu = localizedMenu("Services")
         servicesItem.submenu = servicesMenu
         menu.addItem(servicesItem)
         NSApp.servicesMenu = servicesMenu
@@ -187,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeFileMenu() -> NSMenu {
-        let menu = NSMenu(title: "File")
+        let menu = localizedMenu("File")
         menu.addItem(
             responderItem(
                 "Close Window",
@@ -198,7 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeEditMenu() -> NSMenu {
-        let menu = NSMenu(title: "Edit")
+        let menu = localizedMenu("Edit")
         menu.addItem(responderItem("Undo", action: Selector(("undo:")), key: "z"))
         let redo = responderItem("Redo", action: Selector(("redo:")), key: "Z")
         redo.keyEquivalentModifierMask = [.command, .shift]
@@ -213,7 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeViewMenu() -> NSMenu {
-        let menu = NSMenu(title: "View")
+        let menu = localizedMenu("View")
         let toggleSidebar = responderItem(
             "Toggle Sidebar",
             action: #selector(NSSplitViewController.toggleSidebar(_:)),
@@ -225,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeWindowMenu() -> NSMenu {
-        let menu = NSMenu(title: "Window")
+        let menu = localizedMenu("Window")
         menu.addItem(
             responderItem(
                 "Minimize",
@@ -244,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func makeHelpMenu() -> NSMenu {
-        let menu = NSMenu(title: "Help")
+        let menu = localizedMenu("Help")
         menu.addItem(
             item(
                 "Getting Started with ArcBox",
@@ -261,21 +298,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func item(
-        _ title: String,
+        _ title: String.LocalizationValue,
         action: Selector?,
         key: String = "",
         target: AnyObject? = nil
     ) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let item = NSMenuItem(title: "", action: action, keyEquivalent: key)
+        setLocalizedTitle(title) { item.title = $0 }
         item.target = target ?? self
         return item
     }
 
     private func responderItem(
-        _ title: String,
+        _ title: String.LocalizationValue,
         action: Selector,
         key: String = ""
     ) -> NSMenuItem {
-        NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let item = NSMenuItem(title: "", action: action, keyEquivalent: key)
+        setLocalizedTitle(title) { item.title = $0 }
+        return item
     }
 }

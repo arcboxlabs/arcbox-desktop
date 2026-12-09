@@ -21,7 +21,7 @@ func showAboutWindow() {
         backing: .buffered,
         defer: false
     )
-    panel.title = "About ArcBox"
+    panel.title = L10n.text("About ArcBox")
     panel.isReleasedWhenClosed = false
 
     panel.contentViewController = AboutViewController()
@@ -35,6 +35,21 @@ func showAboutWindow() {
     NSApp.activate(ignoringOtherApps: true)
 
     currentAboutPanel = panel
+}
+
+@MainActor
+func refreshAboutWindowLanguage() {
+    guard let panel = currentAboutPanel else { return }
+    panel.title = L10n.text("About ArcBox")
+    let size = panel.contentLayoutRect.size
+    let previousOrigin = (panel.contentViewController?.view as? NSScrollView)?.contentView.bounds.origin
+    let controller = AboutViewController()
+    panel.contentViewController = controller
+    panel.setContentSize(size)
+    if let previousOrigin, let scroll = controller.view as? NSScrollView {
+        scroll.contentView.scroll(to: previousOrigin)
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
 }
 
 // MARK: - Panel subclass for Esc key dismissal

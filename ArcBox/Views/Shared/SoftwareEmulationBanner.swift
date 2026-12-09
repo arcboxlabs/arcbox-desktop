@@ -25,11 +25,9 @@ struct SoftwareEmulationBanner: View {
         }
     }
 
-    private var message: String {
-        let cause =
-            daemon.hardwareVirtualizationAvailable == false
-            ? "This Mac doesn't provide hardware virtualization, so ArcBox emulates its Linux VM."
-            : "The System VM backend is set to software emulation."
-        return cause + " Starting and running containers takes noticeably longer."
+    private var message: LocalizedStringKey {
+        daemon.hardwareVirtualizationAvailable == false
+            ? "This Mac doesn't provide hardware virtualization, so ArcBox emulates its Linux VM. Starting and running containers takes noticeably longer."
+            : "The System VM backend is set to software emulation. Starting and running containers takes noticeably longer."
     }
 }

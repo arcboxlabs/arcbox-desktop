@@ -52,8 +52,10 @@ struct ActivityMetricTiles: View {
                 tint: MetricTint.cpu,
                 domain: 0...100,
                 liveValue: stats.map { StatsFormat.percent($0.cpuPercent) } ?? "00%",
-                liveCaption: stats.map { "\($0.onlineCPUs) cores · load \(StatsFormat.load($0.loadaverage1))" }
-                    ?? "0 cores · load 0.00",
+                liveCaption: stats.map {
+                    L10n.text("\($0.onlineCPUs) cores · load \(StatsFormat.load($0.loadaverage1))")
+                }
+                    ?? L10n.text("0 cores · load 0.00"),
                 format: StatsFormat.percent
             )
 
@@ -64,8 +66,8 @@ struct ActivityMetricTiles: View {
                 domain: 0...100,
                 liveValue: stats.map { StatsFormat.percent($0.memoryUsedPercent) } ?? "00%",
                 liveCaption: stats.map {
-                    "\(StatsFormat.bytes($0.memoryUsedBytes)) of \(StatsFormat.bytes($0.memoryTotalBytes))"
-                } ?? "0 GB of 0 GB",
+                    L10n.text("\(StatsFormat.bytes($0.memoryUsedBytes)) of \(StatsFormat.bytes($0.memoryTotalBytes))")
+                } ?? L10n.text("0 GB of 0 GB"),
                 format: StatsFormat.percent
             )
 
@@ -139,10 +141,10 @@ private struct SparklineTile: View {
     /// quietly misreport the age.
     private func elapsedCaption(_ point: ActivityViewModel.MetricPoint) -> String {
         guard let latest = points.last, latest.monotonicMs > point.monotonicMs else {
-            return "latest sample"
+            return L10n.text("latest sample")
         }
         let seconds = Int((latest.monotonicMs - point.monotonicMs) / 1000)
-        return seconds < 1 ? "latest sample" : "\(seconds)s ago"
+        return seconds < 1 ? L10n.text("latest sample") : L10n.text("\(seconds)s ago")
     }
 }
 
@@ -370,12 +372,12 @@ private struct PressureTile: View {
 
     private var value: String {
         guard let stats else { return "00%" }
-        return stats.hasMemoryPressure ? StatsFormat.percent(stats.memoryPressurePercent) : "n/a"
+        return stats.hasMemoryPressure ? StatsFormat.percent(stats.memoryPressurePercent) : L10n.text("n/a")
     }
 
     private var caption: String {
-        guard let stats else { return "PSI full avg10" }
-        return stats.hasMemoryPressure ? "PSI full avg10" : "PSI unavailable (no CONFIG_PSI)"
+        guard let stats else { return L10n.text("PSI full avg10") }
+        return stats.hasMemoryPressure ? L10n.text("PSI full avg10") : L10n.text("PSI unavailable (no CONFIG_PSI)")
     }
 
     private var level: Double {

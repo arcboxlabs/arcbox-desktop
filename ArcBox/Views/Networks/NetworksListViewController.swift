@@ -41,7 +41,7 @@ final class NetworksListViewController: NSViewController,
     private let scrollView = NSScrollView()
     private let tableView = NSTableView()
     private let placeholderView = StatePlaceholderView(
-        state: .loading(title: "Loading networks…")
+        state: .loading(title: L10n.text("Loading networks…"))
     )
     private let emptyStateView = CommandEmptyStateView(
         systemImage: "point.3.filled.connected.trianglepath.dotted",
@@ -59,12 +59,13 @@ final class NetworksListViewController: NSViewController,
         ]
     )
 
+    private var displayLocale = AppLanguage.current.locale
     private var snapshot: Snapshot?
     private var loadingTitle: String
     private var onRetry: @MainActor () -> Void
     private var onDelete: @MainActor (String) -> Void
     private var contextNetwork: NetworkViewModel?
-    private var deleteAlert: NSAlert?
+    private var deleteAlert: ResourceDeleteAlert?
     private var isApplyingSelection = false
 
     init(
@@ -119,6 +120,20 @@ final class NetworksListViewController: NSViewController,
         observeAndRender()
     }
 
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        tableView.setAccessibilityLabel(L10n.text("Networks"))
+        tableView.menu = makeContextMenu()
+        tableView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<tableView.numberOfRows),
+            columnIndexes: IndexSet(integer: 0)
+        )
+        deleteAlert?.updateLanguage()
+        if let snapshot { render(snapshot, forcePresentation: true) }
+    }
+
     func update(
         loadingTitle: String,
         onRetry: @escaping @MainActor () -> Void,
@@ -137,8 +152,8 @@ final class NetworksListViewController: NSViewController,
             }
         case .failed(let message):
             placeholderView.update(
-                .error(title: "Failed to load networks", message: message),
-                action: .init(title: "Retry", handler: onRetry)
+                .error(title: L10n.text("Failed to load networks"), message: message),
+                action: .init(title: L10n.text("Retry"), handler: onRetry)
             )
         default:
             break
@@ -157,7 +172,7 @@ final class NetworksListViewController: NSViewController,
         guard let item = snapshot?.rows[row] else { return nil }
         switch item {
         case .section(let title):
-            return sectionCell(title: title)
+            return sectionCell(title: L10n.display(title))
         case .network(let network):
             return networkCell(network: network)
         }
@@ -214,9 +229,9 @@ final class NetworksListViewController: NSViewController,
 
         let canCopy = contextNetwork != nil
         let canDelete = contextNetwork?.canDelete ?? false
-        menu.item(withTitle: "Copy Name")?.isEnabled = canCopy
-        menu.item(withTitle: "Delete")?.isEnabled = canDelete
-        menu.item(withTitle: "Delete")?.isHidden = contextNetwork?.isSystem ?? true
+        menu.item(withTitle: L10n.text("Copy Name"))?.isEnabled = canCopy
+        menu.item(withTitle: L10n.text("Delete"))?.isEnabled = canDelete
+        menu.item(withTitle: L10n.text("Delete"))?.isHidden = contextNetwork?.isSystem ?? true
         menu.items.first(where: \.isSeparatorItem)?.isHidden = contextNetwork?.isSystem ?? true
     }
 
@@ -231,11 +246,11 @@ final class NetworksListViewController: NSViewController,
         render(snapshot)
     }
 
-    private func render(_ snapshot: Snapshot) {
+    private func render(_ snapshot: Snapshot, forcePresentation: Bool = false) {
         let previous = self.snapshot
         let rowsChanged = previous?.rows != snapshot.rows
         let presentationChanged =
-            previous == nil
+            forcePresentation || previous == nil
             || previous?.loadState != snapshot.loadState
             || previous?.hasNetworks != snapshot.hasNetworks
             || (snapshot.rows.isEmpty && previous?.searchText != snapshot.searchText)
@@ -253,8 +268,8 @@ final class NetworksListViewController: NSViewController,
                 showPlaceholder(.loading(title: loadingTitle))
             case .failed(let message):
                 showPlaceholder(
-                    .error(title: "Failed to load networks", message: message),
-                    action: .init(title: "Retry", handler: onRetry)
+                    .error(title: L10n.text("Failed to load networks"), message: message),
+                    action: .init(title: L10n.text("Retry"), handler: onRetry)
                 )
             case .loaded where !snapshot.hasNetworks:
                 placeholderView.isHidden = true
@@ -264,8 +279,8 @@ final class NetworksListViewController: NSViewController,
                 showPlaceholder(
                     .empty(
                         systemImage: "magnifyingglass",
-                        title: "No Results",
-                        message: "No networks match “\(snapshot.searchText)”."
+                        title: L10n.text("No Results"),
+                        message: L10n.text("No networks match “\(snapshot.searchText)”.")
                     )
                 )
             case .loaded:
@@ -305,7 +320,7 @@ final class NetworksListViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Networks")
+        tableView.setAccessibilityLabel(L10n.text("Networks"))
         tableView.menu = makeContextMenu()
 
         scrollView.documentView = tableView
@@ -319,13 +334,13 @@ final class NetworksListViewController: NSViewController,
         menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(
-            withTitle: "Copy Name",
+            withTitle: L10n.text("Copy Name"),
             action: #selector(copyNetworkName),
             keyEquivalent: ""
         ).target = self
         menu.addItem(.separator())
         let deleteItem = menu.addItem(
-            withTitle: "Delete",
+            withTitle: L10n.text("Delete"),
             action: #selector(deleteContextNetwork),
             keyEquivalent: ""
         )
@@ -429,13 +444,10 @@ final class NetworksListViewController: NSViewController,
             deleteAlert == nil,
             let window = view.window
         else { return }
-        let alert = NSAlert()
-        alert.messageText = "Delete Network?"
-        alert.informativeText =
-            "Are you sure you want to delete network “\(network.name)”? This action cannot be undone."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let alert = ResourceDeleteAlert(
+            title: "Delete Network?",
+            message: "Are you sure you want to delete network “\(network.name)”? This action cannot be undone."
+        )
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
@@ -547,13 +559,15 @@ private final class NetworkTableCellView: NSTableCellView, ResourceListActionDis
         driverLabel.stringValue = network.driverDisplay
         canDelete = network.canDelete
         deleteButton.isEnabled = network.canDelete
-        deleteButton.toolTip = network.canDelete ? "Delete network" : nil
-        deleteButton.setAccessibilityLabel("Delete \(network.name)")
+        deleteButton.toolTip = network.canDelete ? L10n.text("Delete network") : nil
+        deleteButton.setAccessibilityLabel(L10n.text("Delete \(network.name)"))
         self.onDelete = network.canDelete ? onDelete : nil
         updateActionVisibility()
         setAccessibilityElement(true)
         setAccessibilityLabel(
-            "\(network.name), \(network.driverDisplay), \(network.containerCount > 0 ? "In Use" : "Unused")"
+            L10n.text(
+                "\(network.name), \(network.driverDisplay), \(network.containerCount > 0 ? L10n.text("In Use") : L10n.text("Unused"))"
+            )
         )
     }
 

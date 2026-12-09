@@ -1,3 +1,5 @@
+import Foundation
+
 /// Navigation item in sidebar
 enum NavItem: String, CaseIterable, Identifiable {
     case activity
@@ -14,15 +16,15 @@ enum NavItem: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .activity: "Activity"
-        case .containers: "Containers"
-        case .volumes: "Volumes"
-        case .images: "Images"
-        case .networks: "Networks"
-        case .pods: "Pods"
-        case .services: "Services"
-        case .machines: "Machines"
-        case .sandboxes: "Sandboxes"
+        case .activity: L10n.text("Activity")
+        case .containers: L10n.text("Containers")
+        case .volumes: L10n.text("Volumes")
+        case .images: L10n.text("Images")
+        case .networks: L10n.text("Networks")
+        case .pods: L10n.text("Pods")
+        case .services: L10n.text("Services")
+        case .machines: L10n.text("Machines")
+        case .sandboxes: L10n.text("Sandboxes")
         }
     }
 

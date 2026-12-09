@@ -86,8 +86,9 @@ private struct NetworkDetailControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: NetworkDetailViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             loadContainers: loadContainers,
             runningContainerIDs: runningContainerIDs

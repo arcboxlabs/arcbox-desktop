@@ -17,7 +17,7 @@ extension AboutViewController {
         var views: [NSView] = [heading]
         if let highlights = release.highlights {
             let summary = label(
-                highlights,
+                L10n.display(highlights),
                 font: .systemFont(ofSize: 12),
                 color: .secondaryLabelColor
             )
@@ -37,7 +37,7 @@ extension AboutViewController {
 
     private func releaseSection(_ section: ChangelogSection) -> NSView {
         let title = label(
-            section.title.uppercased(),
+            L10n.display(section.title).uppercased(),
             font: .systemFont(ofSize: 11, weight: .medium),
             color: .secondaryLabelColor
         )

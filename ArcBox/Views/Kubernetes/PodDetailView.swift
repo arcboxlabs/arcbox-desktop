@@ -11,12 +11,12 @@ struct PodDetailView: View {
             if let pod {
                 ScrollView {
                     VStack(spacing: 0) {
-                        InfoRow(label: "Name", value: pod.name)
-                        InfoRow(label: "Namespace", value: pod.namespace)
-                        InfoRow(label: "Phase", value: pod.phase.rawValue)
-                        InfoRow(label: "Ready", value: pod.readyDisplay)
-                        InfoRow(label: "Restarts", value: "\(pod.restartCount)")
-                        InfoRow(label: "Created", value: pod.createdAgo)
+                        InfoRow(label: L10n.text("Name"), value: pod.name)
+                        InfoRow(label: L10n.text("Namespace"), value: pod.namespace)
+                        InfoRow(label: L10n.text("Phase"), value: L10n.display(pod.phase.rawValue))
+                        InfoRow(label: L10n.text("Ready"), value: pod.readyDisplay)
+                        InfoRow(label: L10n.text("Restarts"), value: "\(pod.restartCount)")
+                        InfoRow(label: L10n.text("Created"), value: pod.createdAgo)
                     }
                     .infoSectionStyle()
                     .padding(16)

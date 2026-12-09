@@ -7,7 +7,7 @@ import Foundation
 /// percent signs follow the user's locale.
 nonisolated enum StatsFormat {
     static func percent(_ value: Double) -> String {
-        (value / 100).formatted(.percent.precision(.fractionLength(0)))
+        (value / 100).formatted(.percent.precision(.fractionLength(0)).locale(AppLanguage.current.locale))
     }
 
     static func bytes(_ value: UInt64) -> String {
@@ -20,7 +20,7 @@ nonisolated enum StatsFormat {
 
     /// Load average, at the two decimals `uptime` reports.
     static func load(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(2)))
+        value.formatted(.number.precision(.fractionLength(2)).locale(AppLanguage.current.locale))
     }
 
     /// Uptime at the two coarsest units that apply — "5d 3h", "3h 12m", "8m".
@@ -29,6 +29,7 @@ nonisolated enum StatsFormat {
     /// that rewrites itself every second is chrome that never stops moving.
     static func uptime(_ duration: Duration) -> String {
         duration.formatted(
-            .units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2))
+            .units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2).locale(
+                AppLanguage.current.locale))
     }
 }

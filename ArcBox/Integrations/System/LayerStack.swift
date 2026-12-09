@@ -1,19 +1,31 @@
-// Foundation precedes local modules per repository import style.
-// swift-format-ignore: OrderedImports
 import Foundation
 
-import ArcBoxClient
+/// File browsers keep the failure until the user retries, including across language changes.
+nonisolated enum FileBrowserFailure: Equatable, Sendable {
+    case message(ResourceMessage)
+    case pathResolution(subject: String, reason: ResourceMessage)
+    case exportUnavailable(subject: String)
+
+    var text: String {
+        switch self {
+        case .message(let message): message.text
+        case .pathResolution(let subject, let reason):
+            L10n.text("Couldn’t load \(L10n.display(subject)) files. \(reason.text)")
+        case .exportUnavailable(let subject): GuestDataMount.unavailableMessage(subject: subject)
+        }
+    }
+}
 
 nonisolated enum FilesTabPathResolution: Equatable {
     case resolved([String])
-    case failed(String)
+    case failed(FileBrowserFailure)
     case cancelled
 
     static let retryTitle = "Retry"
 
     var errorMessage: String? {
         guard case .failed(let message) = self else { return nil }
-        return message
+        return message.text
     }
 
     static func resolve(
@@ -29,8 +41,7 @@ nonisolated enum FilesTabPathResolution: Equatable {
         } catch {
             guard !Task.isCancelled else { return .cancelled }
             onFailure(error)
-            return .failed(
-                "Couldn’t load \(subject) files. \(ArcBoxClient.userMessage(for: error))")
+            return .failed(.pathResolution(subject: subject, reason: ResourceMessage(clientError: error)))
         }
     }
 }

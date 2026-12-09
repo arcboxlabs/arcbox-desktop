@@ -11,7 +11,7 @@ struct ContainerFilesTab: View {
 
     @State private var selectedPath: String?
     @State private var stack = LayerStack()
-    @State private var errorMessage: String?
+    @State private var errorMessage: FileBrowserFailure?
     @State private var isLoadingRoot = false
     @State private var refreshToken = UUID()
     @State private var showHiddenFiles = LocalRootFSService.finderDefaultShowHiddenFiles()
@@ -67,8 +67,8 @@ struct ContainerFilesTab: View {
                 }
             )
             .buttonStyle(.plain)
-            .help(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
-            .accessibilityLabel(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
+            .help(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
+            .accessibilityLabel(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
 
             Button(action: refresh) {
                 Image(systemName: "arrow.clockwise")
@@ -97,13 +97,13 @@ struct ContainerFilesTab: View {
         if isLoadingRoot {
             VStack {
                 Spacer()
-                ProgressView("Loading files...")
+                ProgressView(L10n.text("Loading files..."))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()
             }
         } else if let errorMessage {
-            errorState(errorMessage)
+            errorState(errorMessage.text)
         } else if let rootURL = stack.rootURL {
             LocalRootFSOutlineView(
                 rootURL: rootURL,
@@ -118,7 +118,7 @@ struct ContainerFilesTab: View {
                 onExcludedLayers: { stack.exclude($0) }
             )
         } else {
-            errorState("Container has no configured rootfs mount path.")
+            errorState(L10n.text("Container has no configured rootfs mount path."))
         }
     }
 
@@ -139,15 +139,19 @@ struct ContainerFilesTab: View {
                 .padding(.horizontal, 20)
 
             Text(
-                "Container filesystems are browsed through the read-only ~/ArcBox/docker export, "
-                    + "merging the container's writable layer over the image layers below it."
+                L10n.text(
+                    """
+                    Container filesystems are browsed through the read-only ~/ArcBox/docker export, \
+                    merging the container's writable layer over the image layers below it.
+                    """
+                )
             )
             .font(.system(size: 12))
             .foregroundStyle(AppColors.textMuted)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
 
-            Button(FilesTabPathResolution.retryTitle) {
+            Button(L10n.display(FilesTabPathResolution.retryTitle)) {
                 refresh()
             }
             .buttonStyle(.bordered)
@@ -185,8 +189,8 @@ struct ContainerFilesTab: View {
             switch resolution {
             case .resolved(let paths):
                 guestPaths = paths
-            case .failed(let message):
-                errorMessage = message
+            case .failed(let failure):
+                errorMessage = failure
                 return
             case .cancelled:
                 return
@@ -204,14 +208,14 @@ struct ContainerFilesTab: View {
         // die after this point — and the badge unions them.
     }
 
-    private static func unresolvedMessage(guestPaths: [String]) -> String {
+    private static func unresolvedMessage(guestPaths: [String]) -> FileBrowserFailure {
         switch LayerStack.unresolved(guestPaths: guestPaths) {
         case .noPaths:
-            return "Container has no resolvable filesystem path."
+            return .message(.localized("Container has no resolvable filesystem path."))
         case .outsideExport:
-            return "Container filesystem path is outside the guest data root."
+            return .message(.localized("Container filesystem path is outside the guest data root."))
         case .exportUnavailable:
-            return GuestDataMount.unavailableMessage(subject: "This container's filesystem")
+            return .exportUnavailable(subject: "This container's filesystem")
         }
     }
 
@@ -223,7 +227,7 @@ struct ContainerFilesTab: View {
     /// by the image layers below it — overlay precedence order.
     private func resolveViaDaemon() async -> FilesTabPathResolution {
         guard let arcboxClient else {
-            return .failed("ArcBox daemon is unavailable.")
+            return .failed(.message(.localized("ArcBox daemon is unavailable.")))
         }
         var request = Arcbox_V1_ResolveContainerFsRequest()
         request.containerID = container.id

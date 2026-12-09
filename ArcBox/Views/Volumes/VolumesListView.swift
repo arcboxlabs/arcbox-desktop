@@ -26,7 +26,7 @@ struct VolumesListView: View {
             } else {
                 VolumesListControllerView(
                     viewModel: vm,
-                    loadingTitle: "Loading volumes…",
+                    loadingTitle: L10n.text("Loading volumes…"),
                     onRetry: {
                         Task { await vm.loadVolumes(docker: docker) }
                     },
@@ -36,7 +36,7 @@ struct VolumesListView: View {
                 )
             }
         }
-        .navigationTitle("Volumes")
+        .navigationTitle(L10n.text("Volumes"))
         .navigationSubtitle(listSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -88,22 +88,22 @@ struct VolumesListView: View {
 
     private var listSubtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         guard daemonManager.isDockerReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard docker != nil else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         return switch vm.loadState {
         case .waiting, .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         case .loaded:
             vm.totalSize
         }
@@ -127,8 +127,9 @@ private struct VolumesListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: VolumesListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             loadingTitle: loadingTitle,
             onRetry: onRetry,

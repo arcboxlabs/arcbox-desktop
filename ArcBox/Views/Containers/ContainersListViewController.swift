@@ -31,7 +31,7 @@ final class ContainersListViewController: NSViewController,
     private let scrollView = NSScrollView()
     private let outlineView = ContainersOutlineView()
     private let placeholderView = StatePlaceholderView(
-        state: .loading(title: "Loading containers…")
+        state: .loading(title: L10n.text("Loading containers…"))
     )
     private let emptyStateView = CommandEmptyStateView(
         systemImage: "cube",
@@ -44,6 +44,7 @@ final class ContainersListViewController: NSViewController,
         ]
     )
 
+    private var displayLocale = AppLanguage.current.locale
     private var snapshot: ContainerListSnapshot?
     private let tree = ContainerListTree()
     private var loadingTitle: String
@@ -54,7 +55,7 @@ final class ContainersListViewController: NSViewController,
     private var contextCopyNameItem: NSMenuItem?
     private var contextCopyIDItem: NSMenuItem?
     private var contextDeleteItem: NSMenuItem?
-    private var deleteAlert: NSAlert?
+    private var deleteAlert: ResourceDeleteAlert?
     private var isApplyingExpansion = false
     private var isApplyingSelection = false
 
@@ -108,6 +109,22 @@ final class ContainersListViewController: NSViewController,
         observeAndRender()
     }
 
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        outlineView.setAccessibilityLabel(L10n.text("Containers"))
+        outlineView.menu = makeContextMenu()
+        let rows = outlineView.rows(in: outlineView.visibleRect)
+        for row in rows.location..<NSMaxRange(rows) {
+            if let node = outlineView.item(atRow: row) as? ContainerListNode {
+                reconfigureVisibleCell(for: node)
+            }
+        }
+        deleteAlert?.updateLanguage()
+        if let snapshot { render(snapshot, forcePresentation: true) }
+    }
+
     func update(
         loadingTitle: String,
         useDNS: Bool,
@@ -131,8 +148,8 @@ final class ContainersListViewController: NSViewController,
             }
         case .failed(let message):
             placeholderView.update(
-                .error(title: "Failed to load containers", message: message),
-                action: .init(title: "Retry", handler: actions.retry)
+                .error(title: L10n.text("Failed to load containers"), message: message),
+                action: .init(title: L10n.text("Retry"), handler: actions.retry)
             )
         case .loaded:
             if useDNSChanged {
@@ -273,7 +290,7 @@ final class ContainersListViewController: NSViewController,
 
         let container = contextContainerID.flatMap(currentContainer)
         contextToggleItem?.title =
-            container?.isRunning == true ? "Stop" : "Start"
+            container?.isRunning == true ? L10n.text("Stop") : L10n.text("Start")
         contextToggleItem?.isEnabled = container?.isTransitioning == false
         contextCopyNameItem?.isEnabled = container != nil
         contextCopyIDItem?.isEnabled = container != nil
@@ -291,13 +308,13 @@ final class ContainersListViewController: NSViewController,
         render(snapshot)
     }
 
-    private func render(_ snapshot: ContainerListSnapshot) {
+    private func render(_ snapshot: ContainerListSnapshot, forcePresentation: Bool = false) {
         let previous = self.snapshot
         let rootsChanged = previous?.roots != snapshot.roots
         let expansionChanged =
             previous?.expandedGroups != snapshot.expandedGroups
         let presentationChanged =
-            previous == nil
+            forcePresentation || previous == nil
             || previous?.loadState != snapshot.loadState
             || previous?.hasContainers != snapshot.hasContainers
             || (snapshot.roots.isEmpty && previous?.searchText != snapshot.searchText)
@@ -329,8 +346,8 @@ final class ContainersListViewController: NSViewController,
                 showPlaceholder(.loading(title: loadingTitle))
             case .failed(let message):
                 showPlaceholder(
-                    .error(title: "Failed to load containers", message: message),
-                    action: .init(title: "Retry", handler: actions.retry)
+                    .error(title: L10n.text("Failed to load containers"), message: message),
+                    action: .init(title: L10n.text("Retry"), handler: actions.retry)
                 )
             case .loaded where !snapshot.hasContainers:
                 placeholderView.isHidden = true
@@ -340,8 +357,8 @@ final class ContainersListViewController: NSViewController,
                 showPlaceholder(
                     .empty(
                         systemImage: "magnifyingglass",
-                        title: "No Results",
-                        message: "No containers match “\(snapshot.searchText)”."
+                        title: L10n.text("No Results"),
+                        message: L10n.text("No containers match “\(snapshot.searchText)”.")
                     )
                 )
             case .loaded:
@@ -389,7 +406,7 @@ final class ContainersListViewController: NSViewController,
         outlineView.selectionHighlightStyle = .none
         outlineView.dataSource = self
         outlineView.delegate = self
-        outlineView.setAccessibilityLabel("Containers")
+        outlineView.setAccessibilityLabel(L10n.text("Containers"))
         outlineView.menu = makeContextMenu()
 
         scrollView.documentView = outlineView
@@ -406,7 +423,7 @@ extension ContainersListViewController {
         menu.delegate = self
 
         let toggleItem = menu.addItem(
-            withTitle: "Start",
+            withTitle: L10n.text("Start"),
             action: #selector(toggleContextContainer),
             keyEquivalent: ""
         )
@@ -415,7 +432,7 @@ extension ContainersListViewController {
         menu.addItem(.separator())
 
         let copyNameItem = menu.addItem(
-            withTitle: "Copy Name",
+            withTitle: L10n.text("Copy Name"),
             action: #selector(copyContextContainerName),
             keyEquivalent: ""
         )
@@ -423,7 +440,7 @@ extension ContainersListViewController {
         contextCopyNameItem = copyNameItem
 
         let copyIDItem = menu.addItem(
-            withTitle: "Copy ID",
+            withTitle: L10n.text("Copy ID"),
             action: #selector(copyContextContainerID),
             keyEquivalent: ""
         )
@@ -432,7 +449,7 @@ extension ContainersListViewController {
         menu.addItem(.separator())
 
         let deleteItem = menu.addItem(
-            withTitle: "Delete",
+            withTitle: L10n.text("Delete"),
             action: #selector(deleteContextContainer),
             keyEquivalent: ""
         )
@@ -479,8 +496,9 @@ extension ContainersListViewController {
     ) {
         switch presentation {
         case .section(let title):
-            cell.textField?.stringValue = title
-            cell.setAccessibilityLabel(title)
+            let label = L10n.display(title)
+            cell.textField?.stringValue = label
+            cell.setAccessibilityLabel(label)
         case .compose(let project, let containers):
             guard let cell = cell as? ContainerGroupTableCellView else { return }
             configureComposeCell(
@@ -793,13 +811,10 @@ extension ContainersListViewController {
             return
         }
 
-        let alert = NSAlert()
-        alert.messageText = "Delete Container"
-        alert.informativeText =
-            "Are you sure you want to delete “\(container.name)”? This action cannot be undone."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let alert = ResourceDeleteAlert(
+            title: "Delete Container",
+            message: "Are you sure you want to delete “\(container.name)”? This action cannot be undone."
+        )
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
@@ -829,15 +844,12 @@ extension ContainersListViewController {
             return
         }
 
-        let alert = NSAlert()
-        alert.messageText = "Delete All Containers"
-        alert.informativeText =
-            "Are you sure you want to delete all \(containers.count) containers in “\(project)”? This action cannot be undone."
-        alert.alertStyle = .warning
-        alert.addButton(
-            withTitle: "Delete All (\(containers.count))"
-        ).hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let alert = ResourceDeleteAlert(
+            title: "Delete All Containers",
+            message:
+                "Are you sure you want to delete all \(containers.count) containers in “\(project)”? This action cannot be undone.",
+            confirmation: "Delete All (\(containers.count))"
+        )
         deleteAlert = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }

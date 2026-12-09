@@ -5,8 +5,10 @@ struct InfoRow: View {
     let label: String
     let value: String
     var link: URL?
+    var verbatimLabel = false
 
     var body: some View {
+        let label = verbatimLabel ? self.label : L10n.display(self.label)
         HStack(alignment: .top) {
             Text(label)
                 .font(.system(size: 13, weight: .medium))
@@ -20,8 +22,8 @@ struct InfoRow: View {
                         .foregroundStyle(AppColors.accent)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(label): \(value)")
-                .accessibilityHint("Opens in the browser")
+                .accessibilityLabel(L10n.text("\(label): \(value)"))
+                .accessibilityHint(L10n.display("Opens in the browser"))
             } else {
                 Text(value)
                     .font(.system(size: 13))

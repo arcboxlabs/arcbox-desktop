@@ -30,7 +30,8 @@ nonisolated struct LocalFileEntry: Identifiable, Hashable {
 
     @MainActor var dateDisplay: String {
         guard let modifiedDate else { return "" }
-        return LocalRootFSService.modifiedDateFormatter.string(from: modifiedDate)
+        return modifiedDate.formatted(
+            .dateTime.year().month(.abbreviated).day().hour().minute().locale(AppLanguage.current.locale))
     }
 }
 
@@ -43,21 +44,14 @@ nonisolated struct LocalRootFSService {
         var errorDescription: String? {
             switch self {
             case .missingRootPath:
-                return "Container has no configured rootfs mount path."
+                return L10n.text("Container has no configured rootfs mount path.")
             case .pathNotFound(let path):
-                return "Rootfs path does not exist: \(path)"
+                return L10n.text("Rootfs path does not exist: \(path)")
             case .notDirectory(let path):
-                return "Rootfs path is not a directory: \(path)"
+                return L10n.text("Rootfs path is not a directory: \(path)")
             }
         }
     }
-
-    @MainActor static let modifiedDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter
-    }()
 
     private static let resourceKeys: Set<URLResourceKey> = [
         .isDirectoryKey,

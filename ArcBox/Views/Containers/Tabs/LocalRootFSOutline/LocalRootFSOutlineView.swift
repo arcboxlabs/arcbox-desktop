@@ -27,7 +27,7 @@ struct LocalRootFSOutlineView: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSScrollView, context: Context) {
-        context.coordinator.update(parent: self)
+        context.coordinator.update(parent: self, locale: context.environment.locale)
         context.coordinator.syncColumnWidthsToVisibleArea()
         context.coordinator.reloadIfNeeded()
     }

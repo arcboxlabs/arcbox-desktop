@@ -64,15 +64,15 @@ extension ContainersViewModel {
     func startContainerDocker(_ id: String, docker: DockerClient?) async -> Bool {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
         setTransitioning(id, true)
         var succeeded = false
         do {
             let response = try await docker.api.ContainerStart(path: .init(id: id))
-            if let message = response.startFailureMessage {
-                lastError = message
+            if let message = response.startFailure {
+                operationFailure = message
             } else {
                 setContainerRunningState(id, isRunning: true)
                 succeeded = true
@@ -92,14 +92,14 @@ extension ContainersViewModel {
     func stopContainerDocker(_ id: String, docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         setTransitioning(id, true)
         do {
             let response = try await docker.api.ContainerStop(path: .init(id: id))
-            if let message = response.stopFailureMessage {
-                lastError = message
+            if let message = response.stopFailure {
+                operationFailure = message
             } else {
                 setContainerRunningState(id, isRunning: false)
                 Analytics.capture(.containerStopped, properties: ["backend": "docker", "batch": false])
@@ -117,13 +117,13 @@ extension ContainersViewModel {
     func removeContainerDocker(_ id: String, docker: DockerClient?) async {
         lastError = nil
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         do {
             let response = try await docker.api.ContainerDelete(path: .init(id: id), query: .init(force: true))
-            if let message = response.deleteFailureMessage {
-                lastError = message
+            if let message = response.deleteFailure {
+                operationFailure = message
             } else {
                 removeContainerLocally(id)
                 Analytics.capture(.containerRemoved, properties: ["backend": "docker", "batch": false])
@@ -216,89 +216,101 @@ extension ContainersViewModel {
 
 extension Operations.ContainerStart.Output {
     nonisolated var startFailureMessage: String? {
+        startFailure?.text
+    }
+
+    nonisolated var startFailure: ResourceMessage? {
         switch self {
         case .noContent, .notModified:
             nil
         case .notFound(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Container not found."
+                .localized("Container not found.")
             }
         case .internalServerError(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Docker failed to start the container."
+                .localized("Docker failed to start the container.")
             }
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }
 
 extension Operations.ContainerStop.Output {
     nonisolated var stopFailureMessage: String? {
+        stopFailure?.text
+    }
+
+    nonisolated var stopFailure: ResourceMessage? {
         switch self {
         case .noContent, .notModified:
             nil
         case .notFound(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Container not found."
+                .localized("Container not found.")
             }
         case .internalServerError(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Docker failed to stop the container."
+                .localized("Docker failed to stop the container.")
             }
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }
 
 extension Operations.ContainerDelete.Output {
     nonisolated var deleteFailureMessage: String? {
+        deleteFailure?.text
+    }
+
+    nonisolated var deleteFailure: ResourceMessage? {
         switch self {
         case .noContent:
             nil
         case .badRequest(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Docker rejected the container removal request."
+                .localized("Docker rejected the container removal request.")
             }
         case .notFound(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Container not found."
+                .localized("Container not found.")
             }
         case .conflict(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Docker could not remove the container due to a conflict."
+                .localized("Docker could not remove the container due to a conflict.")
             }
         case .internalServerError(let response):
             switch response.body {
             case .json(let error):
-                error.message
+                .verbatim(error.message)
             case .plainText:
-                "Docker failed to remove the container."
+                .localized("Docker failed to remove the container.")
             }
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }

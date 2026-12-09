@@ -28,7 +28,7 @@ struct ToastView: View {
                     .foregroundStyle(AppColors.textSecondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss")
+            .accessibilityLabel(L10n.display("Dismiss"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -90,7 +90,7 @@ extension View {
         let message = Binding<String?> {
             operationError.wrappedValue
                 ?? refreshError.wrappedValue.map {
-                    "Couldn’t refresh \(resourceName). Showing cached results. \($0)"
+                    L10n.text("Couldn’t refresh \(L10n.display(resourceName)). Showing cached results. \($0)")
                 }
         } set: { newValue in
             guard newValue == nil else { return }

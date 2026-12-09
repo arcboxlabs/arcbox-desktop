@@ -27,20 +27,21 @@ extension LocalRootFSOutlineCoordinator {
     }
 
     func makeContextMenu() -> NSMenu {
-        let menu = NSMenu(title: "File")
+        let menu = NSMenu(title: L10n.text("File"))
         menu.autoenablesItems = false
 
-        let open = NSMenuItem(title: "Open", action: #selector(openSelectedItem), keyEquivalent: "")
+        let open = NSMenuItem(title: L10n.text("Open"), action: #selector(openSelectedItem), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
 
-        let reveal = NSMenuItem(title: "Reveal in Finder", action: #selector(revealSelectedItem), keyEquivalent: "")
+        let reveal = NSMenuItem(
+            title: L10n.text("Reveal in Finder"), action: #selector(revealSelectedItem), keyEquivalent: "")
         reveal.target = self
         menu.addItem(reveal)
 
         menu.addItem(.separator())
 
-        let copyPath = NSMenuItem(title: "Copy Path", action: #selector(copySelectedPath), keyEquivalent: "")
+        let copyPath = NSMenuItem(title: L10n.text("Copy Path"), action: #selector(copySelectedPath), keyEquivalent: "")
         copyPath.target = self
         menu.addItem(copyPath)
 

@@ -43,11 +43,19 @@ struct SandboxCreateSpec {
 @Observable
 class SandboxesViewModel {
     var sandboxes: [SandboxViewModel] = []
-    var loadState: LoadPhase = .waiting
+    var listLoadPhase: ListLoadPhase<ResourceMessage> = .waiting
+    var loadState: LoadPhase {
+        get { listLoadPhase.mapFailure(\.text) }
+        set { listLoadPhase = newValue.mapFailure(ResourceMessage.verbatim) }
+    }
     /// The daemon's reason this Mac cannot run sandboxes, when the last list load failed
     /// because of it. The list then shows that reason instead of a retryable failure.
     var unsupportedReason: String?
-    var refreshError: String?
+    var refreshFailure: ResourceMessage?
+    var refreshError: String? {
+        get { refreshFailure?.text }
+        set { refreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var lastSuccessfulListLoad: ContinuousClock.Instant?
     let listLoadGate = SingleFlightLoadGate()
     @ObservationIgnored let terminalSession = SandboxTerminalSession()
@@ -64,14 +72,22 @@ class SandboxesViewModel {
     var showNewSandboxSheet: Bool = false
 
     /// User-visible error from the last failed operation.
-    var lastError: String?
+    var operationFailure: ResourceMessage?
+    var lastError: String? {
+        get { operationFailure?.text }
+        set { operationFailure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     /// Snapshots of the currently selected sandbox (Snapshots tab).
     var snapshots: [SandboxSnapshotViewModel] = []
 
     /// Loading state for snapshots belonging to `snapshotsSandboxID`.
-    var snapshotsLoadState: LoadPhase = .waiting
-    var snapshotsRefreshError: String?
+    var snapshotsLoadState: ListLoadPhase<ResourceMessage> = .waiting
+    var snapshotsRefreshFailure: ResourceMessage?
+    var snapshotsRefreshError: String? {
+        get { snapshotsRefreshFailure?.text }
+        set { snapshotsRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var snapshotsLoadToken: UUID?
 
     /// The sandbox `snapshots` belongs to. Guards the Snapshots tab from
@@ -83,8 +99,16 @@ class SandboxesViewModel {
     var exposedPorts: [String: [SandboxExposedPort]] = [:]
 
     /// Loading state for mappings belonging to `exposedPortsSandboxID`.
-    var exposedPortsLoadState: LoadPhase = .waiting
-    var exposedPortsRefreshError: String?
+    var exposedPortsLoadPhase: ListLoadPhase<ResourceMessage> = .waiting
+    var exposedPortsLoadState: LoadPhase {
+        get { exposedPortsLoadPhase.mapFailure(\.text) }
+        set { exposedPortsLoadPhase = newValue.mapFailure(ResourceMessage.verbatim) }
+    }
+    var exposedPortsRefreshFailure: ResourceMessage?
+    var exposedPortsRefreshError: String? {
+        get { exposedPortsRefreshFailure?.text }
+        set { exposedPortsRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var exposedPortsLoadToken: UUID?
 
     /// The sandbox whose mappings are currently visible in the Ports tab.
@@ -93,8 +117,12 @@ class SandboxesViewModel {
     /// The template catalog, one entry per version. Shared by local sandboxes, not per
     /// sandbox: loaded on demand by the create sheet and the Snapshots tab.
     var templates: [SandboxTemplateViewModel] = []
-    var templatesLoadState: LoadPhase = .waiting
-    var templatesRefreshError: String?
+    var templatesLoadState: ListLoadPhase<ResourceMessage> = .waiting
+    var templatesRefreshFailure: ResourceMessage?
+    var templatesRefreshError: String? {
+        get { templatesRefreshFailure?.text }
+        set { templatesRefreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     /// Catalog entries a Create request can actually address.
     ///
@@ -175,7 +203,7 @@ class SandboxesViewModel {
         if exposedPortsSandboxID == id {
             exposedPortsSandboxID = nil
             exposedPortsLoadToken = nil
-            exposedPortsLoadState = .waiting
+            exposedPortsLoadPhase = .waiting
             exposedPortsRefreshError = nil
         }
         if selectedID == id {
@@ -186,14 +214,14 @@ class SandboxesViewModel {
 
     /// Log, report, and surface an error; returns the user-facing message.
     @discardableResult
-    func reportError(_ error: Error, operation: String, surface: Bool = true) -> String {
+    func reportError(_ error: Error, operation: String, surface: Bool = true) -> ResourceMessage {
         Log.sandbox.error(
             "Sandbox \(operation, privacy: .public) failed: \(error.localizedDescription, privacy: .private)"
         )
         ErrorReporting.capture(error, domain: .sandbox, operation: operation)
-        let message = ArcBoxClient.userMessage(for: error)
+        let message = ResourceMessage(clientError: error)
         if surface {
-            lastError = message
+            operationFailure = message
         }
         return message
     }

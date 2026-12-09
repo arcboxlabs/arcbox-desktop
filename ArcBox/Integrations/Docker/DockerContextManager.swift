@@ -47,9 +47,9 @@ nonisolated private enum DockerContextError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidConfiguration(let detail):
-            "~/.docker/config.json is invalid: \(detail) Repair or move the file, then try again."
+            L10n.text("~/.docker/config.json is invalid: \(detail) Repair or move the file, then try again.")
         case .dockerCLIUnavailable:
-            "The Docker CLI was not found. Install it in a standard location, then try again."
+            L10n.text("The Docker CLI was not found. Install it in a standard location, then try again.")
         }
     }
 }
@@ -208,7 +208,7 @@ nonisolated enum DockerContextManager {
         do {
             output = try await runCapturingStandardOutput(process, timeout: timeout, outputLimit: 1 << 20)
         } catch is ProcessTimedOut {
-            throw DockerContextInspectionError("Docker context inspection timed out.")
+            throw DockerContextInspectionError(L10n.text("Docker context inspection timed out."))
         }
 
         // A descendant may retain stderr after the CLI exits. Bound that drain like stdout.
@@ -224,7 +224,7 @@ nonisolated enum DockerContextManager {
             logger.warning("Docker context inspection failed: \(message, privacy: .private)")
             let detail = message.trimmingCharacters(in: .whitespacesAndNewlines)
             throw DockerContextInspectionError(
-                detail.isEmpty ? "Docker context inspection failed." : detail
+                detail.isEmpty ? L10n.text("Docker context inspection failed.") : detail
             )
         }
 

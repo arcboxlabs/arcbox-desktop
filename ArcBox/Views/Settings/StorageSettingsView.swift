@@ -119,8 +119,12 @@ struct StorageSettingsView: View {
             } catch {
                 failedTimeMachineValue = include
                 timeMachineErrorMessage =
-                    "The Time Machine setting was not changed: \(error.localizedDescription) "
-                    + "Check Full Disk Access in System Settings > Privacy & Security, then try again."
+                    L10n.text(
+                        """
+                        The Time Machine setting was not changed: \(error.localizedDescription). \
+                        Check Full Disk Access in System Settings > Privacy & Security, then try again.
+                        """
+                    )
             }
             isUpdatingTimeMachine = false
         }
@@ -158,43 +162,43 @@ struct StorageSettingsView: View {
             do {
                 _ = try await docker.api.ContainerPrune().ok
             } catch {
-                errors.append("containers")
+                errors.append(L10n.text("containers"))
             }
             do {
                 _ = try await docker.api.ImagePrune(
                     query: .init(filters: #"{"dangling":["false"]}"#)
                 ).ok
             } catch {
-                errors.append("images")
+                errors.append(L10n.text("images"))
             }
             do {
                 _ = try await docker.api.NetworkPrune().ok
             } catch {
-                errors.append("networks")
+                errors.append(L10n.text("networks"))
             }
             do {
                 _ = try await docker.api.VolumePrune(
                     query: .init(filters: #"{"all":["true"]}"#)
                 ).ok
             } catch {
-                errors.append("volumes")
+                errors.append(L10n.text("volumes"))
             }
 
             if stopFailures.isEmpty && errors.isEmpty {
-                resetResultMessage = "Docker data has been reset successfully."
+                resetResultMessage = L10n.text("Docker data has been reset successfully.")
             } else {
                 var issues: [String] = []
                 if !stopFailures.isEmpty {
-                    issues.append("could not stop containers: \(stopFailures.joined(separator: ", "))")
+                    issues.append(L10n.text("could not stop containers: \(stopFailures.joined(separator: ", "))"))
                 }
                 if !errors.isEmpty {
-                    issues.append("could not prune \(errors.joined(separator: ", "))")
+                    issues.append(L10n.text("could not prune \(errors.joined(separator: ", "))"))
                 }
-                resetResultMessage = "Reset partially failed: \(issues.joined(separator: "; "))."
+                resetResultMessage = L10n.text("Reset partially failed: \(issues.joined(separator: "; ")).")
             }
             NotificationCenter.default.post(name: .dockerDataChanged, object: nil)
         } catch {
-            resetResultMessage = "Reset failed: \(error.localizedDescription)"
+            resetResultMessage = L10n.text("Reset failed: \(error.localizedDescription)")
         }
     }
 }

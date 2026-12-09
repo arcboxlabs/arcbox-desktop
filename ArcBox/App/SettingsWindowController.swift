@@ -16,7 +16,7 @@ final class SettingsWindowController: NSWindowController {
             defer: false,
             screen: screen
         )
-        window.title = "Settings"
+        window.title = L10n.text("Settings")
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .unified
         window.contentViewController = contentViewController

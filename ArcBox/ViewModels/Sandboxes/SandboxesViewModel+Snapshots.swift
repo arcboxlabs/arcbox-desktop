@@ -63,10 +63,7 @@ extension SandboxesViewModel {
                 return
             }
             let message = reportError(error, operation: "list_snapshots", surface: false)
-            snapshotsRefreshError = snapshotsLoadState.fail(
-                message,
-                retainingLoadedContent: isRefresh
-            )
+            snapshotsRefreshFailure = snapshotsLoadState.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 

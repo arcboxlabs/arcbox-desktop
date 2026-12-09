@@ -11,9 +11,9 @@ nonisolated private enum DiagnosticExportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .collection(let detail):
-            "ArcBox could not collect diagnostics: \(detail) Restart ArcBox and try again."
+            L10n.text("ArcBox could not collect diagnostics: \(detail) Restart ArcBox and try again.")
         case .write(let detail):
-            "ArcBox could not save the report: \(detail) Choose a writable location and try again."
+            L10n.text("ArcBox could not save the report: \(detail) Choose a writable location and try again.")
         }
     }
 }
@@ -40,7 +40,7 @@ final class DiagnosticBundleExporter {
         presentingWindow: NSWindow
     ) async throws -> URL? {
         let panel = NSSavePanel()
-        panel.title = "Export Diagnostic Report"
+        panel.title = L10n.text("Export Diagnostic Report")
         panel.nameFieldStringValue = "arcbox-diagnostic.txt"
         panel.allowedContentTypes = [.plainText]
 

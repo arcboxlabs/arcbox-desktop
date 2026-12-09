@@ -32,7 +32,7 @@ extension DaemonManager {
     nonisolated private static func performDaemonVerification(at path: String) async -> String? {
         guard FileManager.default.fileExists(atPath: path) else {
             ClientLog.daemon.error("Daemon binary not found at \(path, privacy: .private)")
-            return "Daemon binary not found at expected path."
+            return ClientLocalization.text("Daemon binary not found at expected path.")
         }
 
         // Step 1: verify code signature
@@ -45,14 +45,15 @@ extension DaemonManager {
             try await runCancellableProcess(verify, timeout: codesignTimeout)
         } catch is ProcessTimedOut {
             ClientLog.daemon.warning("codesign --verify did not finish within \(codesignTimeout) and was killed")
-            return "Daemon signature verification timed out."
+            return ClientLocalization.text("Daemon signature verification timed out.")
         } catch {
             ClientLog.daemon.error("codesign verify failed: \(error.localizedDescription, privacy: .private)")
-            return "Failed to verify daemon signature: \(error.localizedDescription)"
+            return ClientLocalization.text("Failed to verify daemon signature: \(error.localizedDescription)")
         }
         if verify.terminationStatus != 0 {
             ClientLog.daemon.error("Daemon signature verification failed (status \(verify.terminationStatus))")
-            return "Daemon binary has an invalid code signature (codesign status \(verify.terminationStatus))."
+            return ClientLocalization.text(
+                "Daemon binary has an invalid code signature (codesign status \(verify.terminationStatus)).")
         }
 
         // Step 2: check required entitlements
@@ -66,11 +67,11 @@ extension DaemonManager {
                 entitlements, timeout: codesignTimeout, outputLimit: entitlementsOutputLimit)
         } catch is ProcessTimedOut {
             ClientLog.daemon.warning("codesign --entitlements did not finish within \(codesignTimeout) and was killed")
-            return "Daemon entitlements check timed out."
+            return ClientLocalization.text("Daemon entitlements check timed out.")
         } catch {
             ClientLog.daemon.error(
                 "codesign entitlements check failed: \(error.localizedDescription, privacy: .private)")
-            return "Failed to read daemon entitlements: \(error.localizedDescription)"
+            return ClientLocalization.text("Failed to read daemon entitlements: \(error.localizedDescription)")
         }
 
         let plist = String(bytes: output, encoding: .utf8) ?? ""
@@ -83,7 +84,11 @@ extension DaemonManager {
             let missingEntitlements = missing.joined(separator: ", ")
             ClientLog.daemon.error("Daemon missing entitlements: \(missingEntitlements, privacy: .public)")
             return
-                "Daemon binary is missing required entitlements: \(missingEntitlements).\nRe-sign with Developer ID and proper entitlements."
+                ClientLocalization.text(
+                    """
+                    Daemon binary is missing required entitlements: \(missingEntitlements).
+                    Re-sign with Developer ID and proper entitlements.
+                    """)
         }
 
         ClientLog.daemon.info("Daemon binary verified OK (signature + entitlements)")

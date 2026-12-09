@@ -1,0 +1,40 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArcBox 使用自动化权限打开你选择的终端应用，并运行容器 Shell 命令。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArcBox uses Automation to open your selected terminal app and run container shell commands."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArcBox 通过 Bonjour 注册容器和机器的 .arcbox.local 名称，以便在这台 Mac 上解析这些名称。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArcBox registers your containers' and machines' .arcbox.local names with Bonjour so they resolve on this Mac."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

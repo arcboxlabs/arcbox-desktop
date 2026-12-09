@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    var preferences = AppLanguagePreferences.shared
+
     @Environment(AppViewModel.self) private var appVM
 
     var body: some View {
@@ -8,7 +10,8 @@ struct SettingsView: View {
             sidebar
         } detail: {
             settingsContent
-                .navigationTitle(appVM.settingsTab?.rawValue ?? "")
+                .navigationTitle(
+                    Text(verbatim: L10n.display(appVM.settingsTab?.rawValue ?? "", language: preferences.language)))
         }
         .frame(minWidth: 700, minHeight: 580)
     }
@@ -17,7 +20,7 @@ struct SettingsView: View {
         @Bindable var vm = appVM
 
         return List(SettingsTab.allCases, selection: $vm.settingsTab) { tab in
-            Label(tab.rawValue, systemImage: tab.sfSymbol)
+            Label(LocalizedStringKey(tab.rawValue), systemImage: tab.sfSymbol)
                 .tag(tab)
         }
         .listStyle(.sidebar)
@@ -34,6 +37,17 @@ struct SettingsView: View {
             SystemSettingsView()
         case .storage:
             StorageSettingsView()
+        case .languages:
+            @Bindable var preferences = preferences
+            Form {
+                Picker("App language", selection: $preferences.language) {
+                    Text(verbatim: "English").tag(AppLanguage.english)
+                    Text(verbatim: "简体中文").tag(AppLanguage.simplifiedChinese)
+                }
+                .pickerStyle(.radioGroup)
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
         case nil:
             EmptyView()
         }

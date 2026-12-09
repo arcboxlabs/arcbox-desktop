@@ -46,9 +46,13 @@ struct LayerMergeBadge: View {
         .accessibilityElement(children: .combine)
         .help(
             isComplete
-                ? "Merged view of all \(total) filesystem layers."
-                : "\(unavailable) of \(total) layers are unavailable through the ~/ArcBox/docker export; "
-                    + "files that only exist in them are missing from this view."
+                ? L10n.text("Merged view of all \(total) filesystem layers.")
+                : L10n.text(
+                    """
+                    \(unavailable) of \(total) layers are unavailable through the ~/ArcBox/docker export; \
+                    files that only exist in them are missing from this view.
+                    """
+                )
         )
     }
 
@@ -56,7 +60,7 @@ struct LayerMergeBadge: View {
 
     static func label(total: Int, unavailable: Int) -> String {
         unavailable == 0
-            ? "merged from \(total) layers"
-            : "merged from \(total - unavailable) of \(total) layers"
+            ? L10n.text("merged from \(total) layers")
+            : L10n.text("merged from \(total - unavailable) of \(total) layers")
     }
 }

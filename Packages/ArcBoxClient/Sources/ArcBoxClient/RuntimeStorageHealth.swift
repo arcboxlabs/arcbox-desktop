@@ -8,9 +8,9 @@ public struct RuntimeStorageVolume: Sendable, Equatable {
 
         public var label: String {
             switch self {
-            case .data: "Data"
-            case .metadata: "Metadata"
-            case .unknown(let value): "Unknown volume (\(value))"
+            case .data: ClientLocalization.text("Data")
+            case .metadata: ClientLocalization.text("Metadata")
+            case .unknown(let value): ClientLocalization.text("Unknown volume (\(value))")
             }
         }
     }
@@ -24,11 +24,11 @@ public struct RuntimeStorageVolume: Sendable, Equatable {
 
         public var label: String {
             switch self {
-            case .mountedReadWrite: "Mounted read-write"
-            case .readOnly: "Read-only"
-            case .unavailable: "Unavailable"
-            case .notConfigured: "Not configured"
-            case .unknown: "Unknown"
+            case .mountedReadWrite: ClientLocalization.text("Mounted read-write")
+            case .readOnly: ClientLocalization.text("Read-only")
+            case .unavailable: ClientLocalization.text("Unavailable")
+            case .notConfigured: ClientLocalization.text("Not configured")
+            case .unknown: ClientLocalization.text("Unknown")
             }
         }
 
@@ -91,6 +91,8 @@ public struct RuntimeStorageHealth: Sendable, Equatable {
         guard !affected.isEmpty else { return nil }
         let summary = affected.map { "\($0.role.label): \($0.state.label.lowercased())" }.joined(separator: "; ")
         return
-            "Runtime storage cannot accept writes (\(summary)). Open Settings > Storage for diagnostics and recovery."
+            ClientLocalization.text(
+                "Runtime storage cannot accept writes (\(summary)). Open Settings > Storage for diagnostics and recovery."
+            )
     }
 }

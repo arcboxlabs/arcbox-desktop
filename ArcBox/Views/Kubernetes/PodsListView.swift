@@ -39,7 +39,7 @@ struct PodsListView: View {
                 )
             }
         }
-        .navigationTitle("Pods")
+        .navigationTitle(L10n.text("Pods"))
         .navigationSubtitle(navigationSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -70,7 +70,7 @@ struct PodsListView: View {
                             || !daemonManager.isDockerReady
                             || !k8s.lifecycle.canToggle
                     )
-                    .help(k8s.lifecycle.toggleIsOn ? "Stop Kubernetes" : "Start Kubernetes")
+                    .help(k8s.lifecycle.toggleIsOn ? L10n.text("Stop Kubernetes") : L10n.text("Start Kubernetes"))
                 }
                 .sharedBackgroundVisibility(.hidden)
             } else {
@@ -95,7 +95,7 @@ struct PodsListView: View {
                             || !daemonManager.isDockerReady
                             || !k8s.lifecycle.canToggle
                     )
-                    .help(k8s.lifecycle.toggleIsOn ? "Stop Kubernetes" : "Start Kubernetes")
+                    .help(k8s.lifecycle.toggleIsOn ? L10n.text("Stop Kubernetes") : L10n.text("Start Kubernetes"))
                 }
             }
         }
@@ -107,21 +107,21 @@ struct PodsListView: View {
 
     private var navigationSubtitle: String {
         if case .error = daemonManager.state {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         if orchestrator?.isReady == false || !daemonManager.state.isRunning
             || !daemonManager.isDockerReady
         {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
-        guard arcboxClient != nil else { return "Unavailable" }
+        guard arcboxClient != nil else { return L10n.text("Unavailable") }
         return switch k8s.lifecycle {
-        case .checking: "Checking"
-        case .disabled: "Disabled"
-        case .starting: "Starting"
-        case .ready: "\(vm.podCount) total"
-        case .stopping: "Stopping"
-        case .failed: "Unavailable"
+        case .checking: L10n.text("Checking")
+        case .disabled: L10n.text("Disabled")
+        case .starting: L10n.text("Starting")
+        case .ready: L10n.text("\(vm.podCount) total")
+        case .stopping: L10n.text("Stopping")
+        case .failed: L10n.text("Unavailable")
         }
     }
 
@@ -159,8 +159,9 @@ private struct PodsListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: PodsListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             canControl: canControl,
             onCheckStatus: onCheckStatus,

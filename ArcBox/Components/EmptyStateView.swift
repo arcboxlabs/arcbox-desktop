@@ -30,7 +30,7 @@ struct EmptyStateView<Content: View>: View {
                     .accessibilityHidden(true)
             }
 
-            Text(title)
+            Text(L10n.display(title))
                 .font(.headline)
                 .foregroundStyle(AppColors.textSecondary)
 

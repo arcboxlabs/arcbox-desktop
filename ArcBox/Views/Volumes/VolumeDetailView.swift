@@ -14,10 +14,10 @@ struct VolumeDetailView: View {
                 case .info:
                     ScrollView {
                         VStack(spacing: 0) {
-                            InfoRow(label: "Name", value: volume.name)
-                            InfoRow(label: "Driver", value: volume.driver)
-                            InfoRow(label: "Size", value: volume.sizeDisplay)
-                            InfoRow(label: "Created", value: volume.createdAgo)
+                            InfoRow(label: L10n.text("Name"), value: volume.name)
+                            InfoRow(label: L10n.text("Driver"), value: volume.driver)
+                            InfoRow(label: L10n.text("Size"), value: volume.sizeDisplay)
+                            InfoRow(label: L10n.text("Created"), value: volume.createdAgo)
                         }
                         .infoSectionStyle()
                         .padding(16)

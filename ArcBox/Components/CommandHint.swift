@@ -34,7 +34,7 @@ struct CommandHint: View {
                 }
                 .buttonStyle(.plain)
                 .focused($isCopyButtonFocused)
-                .accessibilityLabel("Copy command: \(command)")
+                .accessibilityLabel(L10n.text("Copy command: \(command)"))
                 .help("Copy command")
                 .opacity(isHovered || copied || isCopyButtonFocused ? 1 : 0)
             }
@@ -45,9 +45,10 @@ struct CommandHint: View {
             .onHover { hovering in
                 isHovered = hovering
             }
-            Text(description)
+            Text(L10n.display(description))
                 .font(.system(size: 11))
                 .foregroundStyle(AppColors.textSecondary)
         }
+        .environment(\.locale, AppLanguage.current.locale)
     }
 }

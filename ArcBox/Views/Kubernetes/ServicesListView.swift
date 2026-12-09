@@ -39,7 +39,7 @@ struct ServicesListView: View {
                 )
             }
         }
-        .navigationTitle("Services")
+        .navigationTitle(L10n.text("Services"))
         .navigationSubtitle(navigationSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -55,21 +55,21 @@ struct ServicesListView: View {
 
     private var navigationSubtitle: String {
         if case .error = daemonManager.state {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         if orchestrator?.isReady == false || !daemonManager.state.isRunning
             || !daemonManager.isDockerReady
         {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
-        guard arcboxClient != nil else { return "Unavailable" }
+        guard arcboxClient != nil else { return L10n.text("Unavailable") }
         return switch k8s.lifecycle {
-        case .checking: "Checking"
-        case .disabled: "Disabled"
-        case .starting: "Starting"
-        case .ready: "\(vm.serviceCount) total"
-        case .stopping: "Stopping"
-        case .failed: "Unavailable"
+        case .checking: L10n.text("Checking")
+        case .disabled: L10n.text("Disabled")
+        case .starting: L10n.text("Starting")
+        case .ready: L10n.text("\(vm.serviceCount) total")
+        case .stopping: L10n.text("Stopping")
+        case .failed: L10n.text("Unavailable")
         }
     }
 }
@@ -97,8 +97,9 @@ private struct ServicesListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: ServicesListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             canControl: canControl,
             onCheckStatus: onCheckStatus,

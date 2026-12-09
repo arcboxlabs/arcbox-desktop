@@ -128,7 +128,7 @@ class DockerTerminalSession {
         state = .connecting
 
         guard let dockerPath = DockerCLIResolver.findDockerCLI() else {
-            state = .error("Docker CLI not found")
+            state = .error(L10n.text("Docker CLI not found"))
             return
         }
 
@@ -136,7 +136,7 @@ class DockerTerminalSession {
         var primary: Int32 = -1
         var replica: Int32 = -1
         guard openpty(&primary, &replica, nil, nil, nil) == 0 else {
-            state = .error("Failed to create PTY")
+            state = .error(L10n.text("Failed to create PTY"))
             return
         }
         let ptyFD = primary

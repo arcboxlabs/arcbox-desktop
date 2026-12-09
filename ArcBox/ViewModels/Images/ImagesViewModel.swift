@@ -17,7 +17,11 @@ class ImagesViewModel {
     var isSearching: Bool = false
     var sortBy: ImageSortField = .name
     var sortAscending: Bool = true
-    var lastError: String?
+    var operationFailure: ResourceMessage?
+    var lastError: String? {
+        get { operationFailure?.text }
+        set { operationFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     @ObservationIgnored var storageWriteFailure: () -> String? = { nil }
     var iconsByImage: [String: String] = [:]
 
@@ -25,10 +29,10 @@ class ImagesViewModel {
         let bytes: UInt64 = images.map(\.sizeBytes).reduce(0, +)
         let gb = Double(bytes) / 1_000_000_000.0
         if gb >= 1.0 {
-            return String(format: "%.2f GB total", gb)
+            return String(format: L10n.display("%.2f GB total"), gb)
         }
         let mb = Double(bytes) / 1_000_000.0
-        return String(format: "%.1f MB total", mb)
+        return String(format: L10n.display("%.1f MB total"), mb)
     }
 
     var sortedImages: [ImageViewModel] {

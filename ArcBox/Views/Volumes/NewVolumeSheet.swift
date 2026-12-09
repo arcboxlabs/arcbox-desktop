@@ -12,7 +12,7 @@ struct NewVolumeSheet: View {
     /// Copied out of the view model rather than observed: the list behind this sheet has an
     /// `.errorToast` on the same `lastError`, and the toast clears it after four seconds even
     /// though it is hidden — which would wipe this message while the form is still open.
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
     @State private var name = ""
     @State private var isShowingImporter = false
 
@@ -29,13 +29,17 @@ struct NewVolumeSheet: View {
                 Text("New Volume")
                     .font(.system(size: 13, weight: .semibold))
                 Text(
-                    "Volumes are for sharing data between containers. Unlike bind mounts, they are stored "
-                        + "on a native Linux file system, making them faster and more reliable."
+                    L10n.text(
+                        """
+                        Volumes are for sharing data between containers. Unlike bind mounts, they are stored \
+                        on a native Linux file system, making them faster and more reliable.
+                        """
+                    )
                 )
                 .font(.system(size: 11))
                 .foregroundStyle(AppColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                SheetErrorMessage(message: errorMessage)
+                SheetErrorMessage(message: errorMessage?.text)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -73,7 +77,7 @@ struct NewVolumeSheet: View {
                     Task {
                         let ok = await vm.createVolume(name: name, docker: docker)
                         isCreating = false
-                        if ok { dismiss() } else { errorMessage = vm.lastError }
+                        if ok { dismiss() } else { errorMessage = vm.operationFailure }
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -94,7 +98,7 @@ struct NewVolumeSheet: View {
                 importVolume(from: url)
             case .failure(let error):
                 guard (error as? CocoaError)?.code != .userCancelled else { return }
-                errorMessage = error.localizedDescription
+                errorMessage = .verbatim(error.localizedDescription)
             }
         }
     }
@@ -108,7 +112,7 @@ struct NewVolumeSheet: View {
             }
             let ok = await vm.importVolume(name: name, tarURL: url, docker: docker)
             isCreating = false
-            if ok { dismiss() } else { errorMessage = vm.lastError }
+            if ok { dismiss() } else { errorMessage = vm.operationFailure }
         }
     }
 }

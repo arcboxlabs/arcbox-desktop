@@ -2,6 +2,7 @@ import ArcBoxClient
 import SwiftUI
 
 struct RuntimeStorageDetails: View {
+    @Environment(\.locale) private var locale
     @Environment(DaemonManager.self) private var daemon
 
     var body: some View {
@@ -23,8 +24,12 @@ struct RuntimeStorageDetails: View {
                     }
                 }
                 if let observedAt = health.observedAt {
-                    LabeledContent("Last observed", value: observedAt.formatted(date: .abbreviated, time: .standard))
-                        .font(.caption)
+                    LabeledContent(
+                        "Last observed",
+                        value: observedAt.formatted(
+                            Date.FormatStyle(date: .abbreviated, time: .standard).locale(locale))
+                    )
+                    .font(.caption)
                 }
                 Text("A read-write mount does not confirm that data can be saved successfully.")
                     .font(.caption)

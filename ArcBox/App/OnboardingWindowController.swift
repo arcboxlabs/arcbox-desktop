@@ -4,6 +4,7 @@ import AppKit
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     static let windowSize = NSSize(width: 760, height: 600)
 
+    private let titleKey: String
     private let allowsClosing: Bool
     private let onClose: () -> Void
 
@@ -14,6 +15,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         allowsClosing: Bool = false,
         onClose: @escaping () -> Void
     ) {
+        titleKey = title
         self.allowsClosing = allowsClosing
         self.onClose = onClose
 
@@ -24,7 +26,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
             defer: false,
             screen: screen
         )
-        window.title = title
+        window.title = L10n.display(title)
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.contentViewController = contentViewController
@@ -43,6 +45,10 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func refreshLanguage() {
+        window?.title = L10n.display(titleKey)
     }
 
     func show() {

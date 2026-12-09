@@ -1,9 +1,18 @@
 /// Lifecycle of an asynchronously loaded list.
-enum LoadPhase: Equatable {
+enum ListLoadPhase<Failure: Equatable>: Equatable {
     case waiting
     case loading
     case loaded
-    case failed(String)
+    case failed(Failure)
+
+    func mapFailure<Message: Equatable>(_ transform: (Failure) -> Message) -> ListLoadPhase<Message> {
+        switch self {
+        case .waiting: .waiting
+        case .loading: .loading
+        case .loaded: .loaded
+        case .failed(let message): .failed(transform(message))
+        }
+    }
 
     /// Starts a load and returns whether existing results should remain visible.
     mutating func beginLoading() -> Bool {
@@ -15,7 +24,7 @@ enum LoadPhase: Equatable {
     }
 
     /// Records a failure, returning a non-blocking refresh error when cached results exist.
-    mutating func fail(_ message: String, retainingLoadedContent: Bool) -> String? {
+    mutating func fail(_ message: Failure, retainingLoadedContent: Bool) -> Failure? {
         if retainingLoadedContent {
             self = .loaded
             return message
@@ -33,6 +42,8 @@ enum LoadPhase: Equatable {
         return true
     }
 }
+
+typealias LoadPhase = ListLoadPhase<String>
 
 /// Serializes list loads while retaining only the latest pending request.
 @MainActor

@@ -19,7 +19,7 @@ struct DaemonLoadingView: View {
         case .stopped:
             unavailable(
                 title: "ArcBox Daemon Is Stopped",
-                message: "Start the daemon to use ArcBox resources.",
+                message: L10n.text("Start the daemon to use ArcBox resources."),
                 actionTitle: "Start"
             )
         case .starting:
@@ -33,7 +33,7 @@ struct DaemonLoadingView: View {
         }
     }
 
-    private func progress(_ message: String) -> some View {
+    private func progress(_ message: LocalizedStringKey) -> some View {
         VStack(spacing: 12) {
             Spacer()
             ProgressView()

@@ -67,12 +67,12 @@ extension MenuBarView {
 
     var daemonStateDisplay: String {
         switch daemonManager.state {
-        case .running: "Running"
-        case .starting: "Starting"
-        case .stopping: "Stopping"
-        case .registered: "Registered"
-        case .stopped: "Stopped"
-        case .error: "Error"
+        case .running: L10n.text("Running")
+        case .starting: L10n.text("Starting")
+        case .stopping: L10n.text("Stopping")
+        case .registered: L10n.text("Registered")
+        case .stopped: L10n.text("Stopped")
+        case .error: L10n.text("Error")
         }
     }
 
@@ -86,7 +86,7 @@ extension MenuBarView {
     }
 
     func statusPill(title: String, color: Color) -> some View {
-        Text(title)
+        Text(verbatim: title)
             .font(.caption.weight(.medium))
             .foregroundStyle(color)
             .padding(.horizontal, 8)

@@ -8,10 +8,11 @@ nonisolated enum DockerContextCLIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .commandFailed(let detail):
-            "docker context create failed: \(detail)"
+            return L10n.text("docker context create failed: \(detail)")
         case .timedOut(let timeout):
-            "docker context create did not finish within "
-                + "\(timeout.formatted(.units(allowed: [.seconds], width: .wide)))."
+            let duration = timeout.formatted(
+                .units(allowed: [.seconds], width: .wide).locale(AppLanguage.current.locale))
+            return L10n.text("docker context create did not finish within \(duration).")
         }
     }
 }

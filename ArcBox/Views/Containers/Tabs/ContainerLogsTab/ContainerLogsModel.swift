@@ -23,7 +23,11 @@ final class ContainerLogsModel {
     var streamFilter: LogStreamFilter = .all
     var isFollowing = true
     var isLoading = true
-    var errorMessage: String?
+    private var failure: ResourceMessage?
+    var errorMessage: String? {
+        get { failure?.text }
+        set { failure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     @ObservationIgnored private var streamTask: Task<Void, Never>?
     @ObservationIgnored private var docker: DockerClient?
@@ -104,7 +108,7 @@ final class ContainerLogsModel {
         errorMessage = nil
 
         guard let docker else {
-            errorMessage = "Docker client not available"
+            failure = .localized("Docker client not available")
             isLoading = false
             return
         }

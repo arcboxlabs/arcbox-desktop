@@ -26,7 +26,7 @@ struct MachineTerminalTab: View {
                 // Terminal content — keep SwiftTermView alive to avoid
                 // recreation loops
                 if case .error(let message) = session.state {
-                    errorView(message)
+                    errorView(message.text)
                 } else {
                     ZStack {
                         terminalContent
@@ -84,7 +84,7 @@ struct MachineTerminalTab: View {
                 )
                 .buttonStyle(.plain)
                 .help("Disconnect")
-                .accessibilityLabel("Disconnect terminal")
+                .accessibilityLabel(L10n.display("Disconnect terminal"))
             } else if session.state == .disconnected || session.state == .idle {
                 Button(action: reconnect) {
                     Image(systemName: "arrow.clockwise")
@@ -93,7 +93,7 @@ struct MachineTerminalTab: View {
                 }
                 .buttonStyle(.plain)
                 .help("Reconnect")
-                .accessibilityLabel("Reconnect terminal")
+                .accessibilityLabel(L10n.display("Reconnect terminal"))
             }
         }
         .padding(.horizontal, 12)

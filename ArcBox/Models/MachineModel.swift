@@ -18,7 +18,7 @@ enum MachineState: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String { rawValue.capitalized }
+    var label: String { L10n.display(rawValue.capitalized) }
 
     var isRunning: Bool { self == .running }
 }
@@ -86,7 +86,7 @@ struct MachineViewModel: Identifiable, Hashable {
     }
 
     var resourcesDisplay: String {
-        "\(cpuCores) cores, \(memoryGB) GB RAM, \(diskGB) GB disk"
+        L10n.text("\(cpuCores) cores, \(memoryGB) GB RAM, \(diskGB) GB disk")
     }
 
     init(from summary: Arcbox_V1_MachineSummary) {

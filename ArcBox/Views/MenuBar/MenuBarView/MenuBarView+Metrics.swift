@@ -38,7 +38,7 @@ extension MenuBarView {
                     Image(systemName: symbol)
                         .font(.caption2)
                         .foregroundStyle(tint)
-                    Text(title)
+                    Text(LocalizedStringKey(title))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -74,8 +74,8 @@ extension MenuBarView {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(percent.map { String(format: "%.0f%%", $0) } ?? "Unavailable")
+        .accessibilityLabel(LocalizedStringKey(title))
+        .accessibilityValue(percent.map { String(format: "%.0f%%", $0) } ?? L10n.text("Unavailable"))
         .accessibilityHint("Opens Activity")
     }
 
@@ -126,7 +126,7 @@ extension MenuBarView {
                     Image(systemName: symbol)
                         .font(.caption2)
                         .foregroundStyle(tint)
-                    Text(title)
+                    Text(LocalizedStringKey(title))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -150,9 +150,9 @@ extension MenuBarView {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(count.map(String.init) ?? "Unavailable")
-        .accessibilityHint("Shows \(title.lowercased())")
+        .accessibilityLabel(LocalizedStringKey(title))
+        .accessibilityValue(count.map(String.init) ?? L10n.text("Unavailable"))
+        .accessibilityHint("Shows \(L10n.display(title).lowercased())")
     }
 
 }

@@ -42,11 +42,12 @@ final class PodsListViewController: NSViewController,
     private let statusIndicator = NSProgressIndicator()
     private let statusLabel = NSTextField(labelWithString: "")
     private let placeholderView = StatePlaceholderView(
-        state: .loading(title: "Checking Kubernetes…")
+        state: .loading(title: L10n.text("Checking Kubernetes…"))
     )
     private let kubernetesDisabledView = KubernetesDisabledView()
     private let emptyLabel = NSTextField(labelWithString: "")
 
+    private var displayLocale = AppLanguage.current.locale
     private var snapshot: Snapshot?
     private var canControl: Bool
     private var onCheckStatus: @MainActor () -> Void
@@ -136,6 +137,18 @@ final class PodsListViewController: NSViewController,
     override func viewDidLoad() {
         super.viewDidLoad()
         observeAndRender()
+    }
+
+    func updateLocale(_ locale: Locale) {
+        guard displayLocale != locale else { return }
+        displayLocale = locale
+        guard isViewLoaded else { return }
+        tableView.setAccessibilityLabel(L10n.text("Pods"))
+        tableView.menu = makeContextMenu()
+        tableView.reloadData(
+            forRowIndexes: IndexSet(integersIn: 0..<tableView.numberOfRows),
+            columnIndexes: IndexSet(integer: 0)
+        )
     }
 
     func update(
@@ -231,7 +244,7 @@ final class PodsListViewController: NSViewController,
         if presentationChanged {
             switch snapshot.lifecycle {
             case .checking:
-                showPlaceholder(.loading(title: "Checking Kubernetes…"))
+                showPlaceholder(.loading(title: L10n.text("Checking Kubernetes…")))
             case .disabled:
                 showKubernetesDisabled(
                     .disabled(canControl: snapshot.canControl)
@@ -242,12 +255,12 @@ final class PodsListViewController: NSViewController,
                 renderReady(snapshot)
             case .stopping:
                 if snapshot.hasPods {
-                    showTable(status: "Stopping Kubernetes…")
+                    showTable(status: L10n.text("Stopping Kubernetes…"))
                 } else {
-                    showPlaceholder(.loading(title: "Stopping Kubernetes…"))
+                    showPlaceholder(.loading(title: L10n.text("Stopping Kubernetes…")))
                 }
             case .failed(let operation, let message):
-                showLifecycleFailure(operation, message: message, canControl: snapshot.canControl)
+                showLifecycleFailure(operation, message: message.text, canControl: snapshot.canControl)
             }
             NSAccessibility.post(element: view, notification: .layoutChanged)
         }
@@ -263,15 +276,15 @@ final class PodsListViewController: NSViewController,
             case .connecting:
                 showPlaceholder(.loading(title: nil))
             case .live:
-                showEmptyText("No pods")
+                showEmptyText(L10n.text("No pods"))
             case .reconnecting(let attempt, let lastError):
                 showPlaceholder(
                     .error(
-                        title: "Unable to load pods",
+                        title: L10n.text("Unable to load pods"),
                         message: reconnectMessage(attempt: attempt, lastError: lastError)
                     ),
                     action: snapshot.canControl
-                        ? .init(title: "Retry", handler: onRetryStreams)
+                        ? .init(title: L10n.text("Retry"), handler: onRetryStreams)
                         : nil
                 )
             }
@@ -279,14 +292,14 @@ final class PodsListViewController: NSViewController,
         }
 
         guard !snapshot.rows.isEmpty else {
-            var message = "No pods match “\(snapshot.searchText)”."
+            var message = L10n.text("No pods match “\(snapshot.searchText)”.")
             if case .reconnecting(let attempt, let lastError) = snapshot.streamPhase {
                 message += "\n\(reconnectMessage(attempt: attempt, lastError: lastError))"
             }
             showPlaceholder(
                 .empty(
                     systemImage: "magnifyingglass",
-                    title: "No Results",
+                    title: L10n.text("No Results"),
                     message: message
                 )
             )
@@ -295,7 +308,7 @@ final class PodsListViewController: NSViewController,
 
         switch snapshot.streamPhase {
         case .connecting:
-            showTable(status: "Connecting to Kubernetes…")
+            showTable(status: L10n.text("Connecting to Kubernetes…"))
         case .live:
             showTable()
         case .reconnecting(let attempt, let lastError):
@@ -311,8 +324,8 @@ final class PodsListViewController: NSViewController,
         switch operation {
         case .status:
             showPlaceholder(
-                .error(title: "Unable to check Kubernetes", message: message),
-                action: canControl ? .init(title: "Retry", handler: onCheckStatus) : nil
+                .error(title: L10n.text("Unable to check Kubernetes"), message: message),
+                action: canControl ? .init(title: L10n.text("Retry"), handler: onCheckStatus) : nil
             )
         case .start:
             showKubernetesDisabled(
@@ -320,16 +333,16 @@ final class PodsListViewController: NSViewController,
             )
         case .stop:
             showPlaceholder(
-                .error(title: "Failed to stop Kubernetes", message: message),
-                action: canControl ? .init(title: "Retry", handler: onStop) : nil
+                .error(title: L10n.text("Failed to stop Kubernetes"), message: message),
+                action: canControl ? .init(title: L10n.text("Retry"), handler: onStop) : nil
             )
         }
     }
 
-    private func reconnectMessage(attempt: Int, lastError: String?) -> String {
-        let prefix = "Reconnecting to Kubernetes (attempt \(attempt))"
+    private func reconnectMessage(attempt: Int, lastError: ResourceMessage?) -> String {
+        let prefix = L10n.text("Reconnecting to Kubernetes (attempt \(attempt))")
         guard let lastError else { return prefix }
-        return "\(prefix): \(lastError)"
+        return L10n.text("\(prefix): \(lastError.text)")
     }
 
     private func showPlaceholder(
@@ -389,7 +402,7 @@ final class PodsListViewController: NSViewController,
         tableView.selectionHighlightStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.setAccessibilityLabel("Pods")
+        tableView.setAccessibilityLabel(L10n.text("Pods"))
         tableView.menu = makeContextMenu()
 
         scrollView.documentView = tableView
@@ -428,12 +441,12 @@ final class PodsListViewController: NSViewController,
         menu.autoenablesItems = false
         menu.delegate = self
         menu.addItem(
-            withTitle: "Copy Name",
+            withTitle: L10n.text("Copy Name"),
             action: #selector(copyPodName),
             keyEquivalent: ""
         ).target = self
         menu.addItem(
-            withTitle: "Copy Namespace",
+            withTitle: L10n.text("Copy Namespace"),
             action: #selector(copyPodNamespace),
             keyEquivalent: ""
         ).target = self
@@ -573,25 +586,25 @@ final class KubernetesDisabledView: NSView {
 
         switch state {
         case .disabled(let canControl):
-            titleLabel.stringValue = "Kubernetes Disabled"
+            titleLabel.stringValue = L10n.text("Kubernetes Disabled")
             if canControl {
-                actionButton.title = "Turn On"
+                actionButton.title = L10n.text("Turn On")
                 actionButton.isHidden = false
                 actionHandler = onTurnOn
             } else {
-                errorLabel.stringValue = "ArcBox daemon is unavailable."
+                errorLabel.stringValue = L10n.text("ArcBox daemon is unavailable.")
                 errorLabel.isHidden = false
             }
         case .starting:
-            titleLabel.stringValue = "Starting Kubernetes…"
+            titleLabel.stringValue = L10n.text("Starting Kubernetes…")
             progressIndicator.isHidden = false
             progressIndicator.startAnimation(nil)
         case .startFailed(let message, let canControl):
-            titleLabel.stringValue = "Kubernetes Disabled"
+            titleLabel.stringValue = L10n.text("Kubernetes Disabled")
             errorLabel.stringValue = message
             errorLabel.isHidden = false
             if canControl {
-                actionButton.title = "Retry"
+                actionButton.title = L10n.text("Retry")
                 actionButton.isHidden = false
                 actionHandler = onTurnOn
             }
@@ -706,7 +719,7 @@ private final class PodTableCellView: NSTableCellView {
         statusColor = Self.color(for: pod.phase)
         statusDot.layer?.backgroundColor = statusColor.cgColor
         setAccessibilityElement(true)
-        setAccessibilityLabel("\(pod.name), \(pod.phase.rawValue)")
+        setAccessibilityLabel(L10n.text("\(pod.name), \(L10n.display(pod.phase.rawValue))"))
     }
 
     private static func color(for phase: PodPhase) -> NSColor {

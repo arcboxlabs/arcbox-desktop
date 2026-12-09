@@ -17,7 +17,7 @@ struct ContainerLogsContent: View {
         VStack(spacing: 0) {
             if model.isLoading && model.logEntries.isEmpty {
                 Spacer()
-                ProgressView("Loading logs...")
+                ProgressView(L10n.text("Loading logs..."))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()
@@ -35,7 +35,7 @@ struct ContainerLogsContent: View {
                 Spacer()
             } else if model.filteredEntries.isEmpty {
                 Spacer()
-                Text(model.logEntries.isEmpty ? "No logs available" : "No matching logs")
+                Text(model.logEntries.isEmpty ? L10n.text("No logs available") : L10n.text("No matching logs"))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()

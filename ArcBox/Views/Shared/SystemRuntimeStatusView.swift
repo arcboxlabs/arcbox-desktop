@@ -20,7 +20,7 @@ struct SystemRuntimeStatusView: View {
             ContentUnavailableView {
                 Label("Docker Runtime Unavailable", systemImage: "exclamationmark.triangle")
             } description: {
-                Text(reason.isEmpty ? "The Docker runtime failed to start." : reason)
+                Text(reason.isEmpty ? L10n.text("The Docker runtime failed to start.") : reason)
             } actions: {
                 if let orchestrator {
                     StartupRetryButton(orchestrator: orchestrator)
@@ -40,7 +40,7 @@ struct SystemRuntimeStatusView: View {
         }
     }
 
-    static let disabledMessage = "The Docker runtime does not start automatically."
+    static var disabledMessage: String { L10n.text("The Docker runtime does not start automatically.") }
 }
 
 /// Retries startup, after a confirmation when the retry restarts the daemon, which stops

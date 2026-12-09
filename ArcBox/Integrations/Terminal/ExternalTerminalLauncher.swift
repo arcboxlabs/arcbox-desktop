@@ -13,15 +13,24 @@ nonisolated enum ExternalTerminalLaunchError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .commandFile(let detail):
-            "ArcBox could not prepare the terminal command: \(detail) Check available disk space and try again."
+            L10n.text(
+                "ArcBox could not prepare the terminal command: \(detail) Check available disk space and try again.")
         case .appUnavailable(let appName):
-            "\(appName) is not available. Choose another terminal in Settings > General."
+            L10n.text("\(appName) is not available. Choose another terminal in Settings > General.")
         case .launchFailed(let appName, let detail):
-            "ArcBox could not open \(appName): \(detail) Confirm the app can open .command files, or choose another terminal in Settings > General."
+            L10n.text(
+                "ArcBox could not open \(appName): \(detail) Confirm the app can open .command files, or choose another terminal in Settings > General."
+            )
         case .automationDenied(let appName):
-            "Automation access was denied. Open System Settings > Privacy & Security > Automation and allow ArcBox to control \(appName), then try again."
+            L10n.text(
+                """
+                Automation access was denied. Open System Settings > Privacy & Security > Automation and allow ArcBox \
+                to control \(appName), then try again.
+                """)
         case .automationFailed(let appName, let detail):
-            "ArcBox could not control \(appName): \(detail) Check Automation access in System Settings > Privacy & Security, then try again."
+            L10n.text(
+                "ArcBox could not control \(appName): \(detail) Check Automation access in System Settings > Privacy & Security, then try again."
+            )
         }
     }
 }

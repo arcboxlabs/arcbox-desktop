@@ -58,14 +58,14 @@ struct SandboxRowView: View {
                 if sandbox.state.isActive {
                     IconButton(
                         symbol: "stop.fill",
-                        label: "Stop \(sandbox.displayName)",
+                        label: L10n.text("Stop \(sandbox.displayName)"),
                         action: { onStop?() },
                         color: isSelected ? AppColors.onAccent : AppColors.textSecondary
                     )
                 } else if sandbox.state.canRemove {
                     IconButton(
                         symbol: "trash.fill",
-                        label: "Remove \(sandbox.displayName)",
+                        label: L10n.text("Remove \(sandbox.displayName)"),
                         action: { onRemove?() },
                         color: isSelected ? AppColors.onAccent : AppColors.textSecondary
                     )

@@ -25,9 +25,9 @@ struct NetworkViewModel: Identifiable, Hashable {
 
     var usageDisplay: String {
         switch containerCount {
-        case 0: "No containers"
-        case 1: "1 container"
-        default: "\(containerCount) containers"
+        case 0: L10n.text("No containers")
+        case 1: L10n.text("1 container")
+        default: L10n.text("\(containerCount) containers")
         }
     }
 

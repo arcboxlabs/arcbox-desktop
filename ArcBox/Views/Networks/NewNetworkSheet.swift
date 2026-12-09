@@ -13,7 +13,7 @@ struct NewNetworkSheet: View {
     /// Copied out of the view model rather than observed: the list behind this sheet has an
     /// `.errorToast` on the same `lastError`, and the toast clears it after four seconds even
     /// though it is hidden — which would wipe this message while the form is still open.
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -21,13 +21,17 @@ struct NewNetworkSheet: View {
                 Text("New Network")
                     .font(.system(size: 20, weight: .semibold))
                 Text(
-                    "Networks are groups of containers in the same subnet (IP range) that can communicate with each other. "
-                        + "They are typically used by Compose, and don't need to be manually created or deleted."
+                    L10n.text(
+                        """
+                        Networks are groups of containers in the same subnet (IP range) that can communicate with each other. \
+                        They are typically used by Compose, and don't need to be manually created or deleted.
+                        """
+                    )
                 )
                 .font(.system(size: 13))
                 .foregroundStyle(AppColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-                SheetErrorMessage(message: errorMessage)
+                SheetErrorMessage(message: errorMessage?.text)
             }
             .padding(.bottom, 22)
 
@@ -107,7 +111,7 @@ struct NewNetworkSheet: View {
         Task {
             let ok = await vm.createNetwork(name: name, enableIPv6: enableIPv6, docker: docker)
             isCreating = false
-            if ok { dismiss() } else { errorMessage = vm.lastError }
+            if ok { dismiss() } else { errorMessage = vm.operationFailure }
         }
     }
 }

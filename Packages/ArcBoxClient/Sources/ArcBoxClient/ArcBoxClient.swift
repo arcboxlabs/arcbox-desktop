@@ -230,8 +230,20 @@ public final class ArcBoxClient: Sendable {
 
     // MARK: - Error Mapping
 
-    /// Map a gRPC or transport error to a user-friendly message.
+    /// A presentation layer can resolve its own copy again when the app language changes.
+    public enum UserMessage: Sendable {
+        case localized(String.LocalizationValue)
+        case verbatim(String)
+    }
+
     public static func userMessage(for error: Error) -> String {
+        switch userMessageContent(for: error) {
+        case .localized(let value): ClientLocalization.text(value)
+        case .verbatim(let value): value
+        }
+    }
+
+    public static func userMessageContent(for error: Error) -> UserMessage {
         // gRPC errors carry a status code plus the daemon's own reason string.
         // Prefer that reason: it is the most specific, human-readable text
         // available (e.g. "machine 'foo' is already running"). Reserve canned
@@ -239,22 +251,23 @@ public final class ArcBoxClient: Sendable {
         if let rpcError = error as? RPCError {
             switch rpcError.code {
             case .unavailable:
-                return "Cannot reach ArcBox daemon. Is it running?"
+                return .localized("Cannot reach ArcBox daemon. Is it running?")
             case .deadlineExceeded:
-                return "Operation timed out. The daemon may be busy."
+                return .localized("Operation timed out. The daemon may be busy.")
             default:
                 let message = rpcError.message.trimmingCharacters(in: .whitespacesAndNewlines)
                 return message.isEmpty
-                    ? "The daemon reported an error (\(rpcError.code))." : message
+                    ? .localized("The daemon reported an error (\(String(describing: rpcError.code))).")
+                    : .verbatim(message)
             }
         }
 
         // Non-gRPC (transport/URL) errors: fall back to substring heuristics.
         let desc = String(describing: error)
         if desc.contains("ECONNREFUSED") || desc.contains("Connection refused") {
-            return "Connection refused. Is the ArcBox daemon running?"
+            return .localized("Connection refused. Is the ArcBox daemon running?")
         }
-        return error.localizedDescription
+        return .verbatim(error.localizedDescription)
     }
 
     /// True when `error` is a gRPC error whose reason contains `phrase`.

@@ -71,7 +71,8 @@ struct ContentView: View {
             else { return }
             selectResource(request)
         }
-        .errorToast(message: Bindable(appVM).deepLinkError)
+        .errorToast(
+            message: Binding(get: { appVM.deepLinkError }, set: { if $0 == nil { appVM.deepLinkFailure = nil } }))
     }
 
     private var threeColumnLayout: some View {
@@ -119,7 +120,7 @@ struct ContentView: View {
 
         return List(selection: $vm.currentNav) {
             ForEach(NavItem.Section.allCases) { section in
-                Section(section.rawValue.capitalized) {
+                Section(L10n.display(section.rawValue.capitalized)) {
                     ForEach(section.items) { item in
                         Label(item.label, systemImage: item.sfSymbol)
                             .tag(item)
@@ -128,7 +129,7 @@ struct ContentView: View {
             }
         }
         .listStyle(.sidebar)
-        .accessibilityLabel("Main navigation")
+        .accessibilityLabel(L10n.display("Main navigation"))
         .navigationSplitViewColumnWidth(ColumnWidth.sidebar)
     }
 
@@ -310,7 +311,7 @@ struct ContentView: View {
         case .activity:
             // Rendered by the two-column branch.
             Color.clear
-                .navigationTitle("Activity")
+                .navigationTitle(L10n.display("Activity"))
         case .containers:
             ContainersListView()
                 .environment(containersVM)

@@ -98,9 +98,9 @@ struct OnboardingMigrationPage: View {
                 pageTitle("Import your Docker environment")
 
                 Text(
-                    "ArcBox found \(preview.totalResourceCount) "
-                        + "resource\(preview.totalResourceCount == 1 ? "" : "s") "
-                        + "in \(preview.source.kind.displayName)."
+                    preview.totalResourceCount == 1
+                        ? "ArcBox found 1 resource in \(preview.source.kind.displayName)."
+                        : "ArcBox found \(preview.totalResourceCount) resources in \(preview.source.kind.displayName)."
                 )
                 .font(.system(size: 14))
                 .foregroundStyle(AppColors.textSecondary)
@@ -165,7 +165,7 @@ struct OnboardingMigrationPage: View {
     }
 
     private func progressPage(
-        title: String,
+        title: LocalizedStringKey,
         message: String,
         progress: OnboardingMigrationProgress?
     ) -> some View {
@@ -185,12 +185,12 @@ struct OnboardingMigrationPage: View {
                     ProgressView()
                 }
 
-                Text(message.isEmpty ? "Working…" : message)
+                Text(verbatim: L10n.display(message.isEmpty ? "Working…" : message))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                     .multilineTextAlignment(.center)
                     .onChange(of: message) { _, newMessage in
-                        announceProgress(newMessage)
+                        announceProgress(L10n.display(newMessage))
                     }
 
                 if let progress {
@@ -246,7 +246,7 @@ struct OnboardingMigrationPage: View {
 
             pageTitle("Migration could not be completed")
 
-            Text(message)
+            Text(verbatim: message)
                 .font(.system(size: 13))
                 .foregroundStyle(AppColors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -277,7 +277,7 @@ struct OnboardingMigrationPage: View {
         }
     }
 
-    private func pageTitle(_ title: String) -> some View {
+    private func pageTitle(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .font(.system(size: 24, weight: .semibold))
             .accessibilityAddTraits(.isHeader)
@@ -309,11 +309,11 @@ struct OnboardingMigrationPage: View {
 }
 
 private struct MigrationCountView: View {
-    let title: String
+    let title: LocalizedStringKey
     let count: UInt32
     let symbol: String
 
-    init(_ title: String, count: UInt32, symbol: String) {
+    init(_ title: LocalizedStringKey, count: UInt32, symbol: String) {
         self.title = title
         self.count = count
         self.symbol = symbol
@@ -345,7 +345,7 @@ private struct MigrationCountView: View {
 }
 
 private struct MigrationNotice: View {
-    let title: String
+    let title: LocalizedStringKey
     let symbol: String
     let color: Color
     let messages: [String]

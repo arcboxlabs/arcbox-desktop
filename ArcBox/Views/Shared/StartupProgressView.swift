@@ -110,11 +110,11 @@ struct StartupProgressView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(step.label)
+                Text(L10n.display(step.label))
                     .font(.system(size: 12))
                     .foregroundStyle(textColor(for: status))
                 if let detail = step.detail, case .failed = status {
-                    Text(detail)
+                    Text(L10n.display(detail))
                         .font(.system(size: 11))
                         .foregroundStyle(AppColors.textMuted)
                 }
@@ -149,7 +149,7 @@ struct StartupProgressView: View {
         }
     }
 
-    private func statusDescription(_ status: StepStatus) -> String {
+    private func statusDescription(_ status: StepStatus) -> LocalizedStringKey {
         switch status {
         case .pending: "Pending"
         case .running: "In progress"
@@ -168,10 +168,13 @@ struct StartupProgressView: View {
         }
     }
 
-    static let virtualizationUnavailableMessage = """
-        ArcBox needs hardware virtualization, which this Mac doesn't provide. \
-        It can't run inside a macOS virtual machine.
-        """
+    static var virtualizationUnavailableMessage: String {
+        L10n.text(
+            """
+            ArcBox needs hardware virtualization, which this Mac doesn't provide. \
+            It can't run inside a macOS virtual machine.
+            """)
+    }
 
     /// The daemon came up but reports that this Mac cannot run its System VM. Startup
     /// normally stops before registering it (``StartupPhase/virtualizationUnavailable``);

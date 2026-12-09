@@ -20,14 +20,22 @@ class MachinesViewModel {
     var activeTab: MachineDetailTab = .info
     var searchText: String = ""
     var isSearching: Bool = false
-    var loadState: LoadPhase = .waiting
-    var refreshError: String?
+    var loadState: ListLoadPhase<ResourceMessage> = .waiting
+    var refreshFailure: ResourceMessage?
+    var refreshError: String? {
+        get { refreshFailure?.text }
+        set { refreshFailure = newValue.map(ResourceMessage.verbatim) }
+    }
     var lastSuccessfulListLoad: ContinuousClock.Instant?
     let listLoadGate = SingleFlightLoadGate()
     var showCreateSheet: Bool = false
 
     /// User-visible error from the last failed operation.
-    var lastError: String?
+    var operationFailure: ResourceMessage?
+    var lastError: String? {
+        get { operationFailure?.text }
+        set { operationFailure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     var filteredMachines: [MachineViewModel] {
         let filtered =
@@ -84,14 +92,14 @@ class MachinesViewModel {
 
     /// Log, report, and surface an error; returns the user-facing message.
     @discardableResult
-    func reportError(_ error: Error, operation: String, surface: Bool = true) -> String {
+    func reportError(_ error: Error, operation: String, surface: Bool = true) -> ResourceMessage {
         Log.machine.error(
             "Machine \(operation, privacy: .public) failed: \(error.localizedDescription, privacy: .private)"
         )
         ErrorReporting.capture(error, domain: .machine, operation: operation)
-        let message = ArcBoxClient.userMessage(for: error)
+        let message = ResourceMessage(clientError: error)
         if surface {
-            lastError = message
+            operationFailure = message
         }
         return message
     }

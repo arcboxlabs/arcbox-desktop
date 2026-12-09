@@ -179,9 +179,11 @@ struct OnboardingView: View {
                 .font(.system(size: 24, weight: .semibold))
 
                 Text(
-                    "ArcBox and its runtime normally run as your user. "
-                        + "When system integration needs installing or updating, macOS may ask "
-                        + "you to approve a small privileged helper."
+                    """
+                    ArcBox and its runtime normally run as your user. \
+                    When system integration needs installing or updating, macOS may ask \
+                    you to approve a small privileged helper.
+                    """
                 )
                 .font(.system(size: 14))
                 .foregroundStyle(AppColors.textSecondary)
@@ -429,7 +431,7 @@ struct OnboardingView: View {
         orchestrator.isRuntimeReady && (!isReplay || step == .migration)
     }
 
-    private func capabilityCell(_ title: String, symbol: String, detail: String) -> some View {
+    private func capabilityCell(_ title: LocalizedStringKey, symbol: String, detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .medium))
@@ -455,7 +457,7 @@ struct OnboardingView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func primaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -473,8 +475,8 @@ struct OnboardingView: View {
 
 private struct PermissionRow: View {
     let symbol: String
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

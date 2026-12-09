@@ -43,7 +43,7 @@ extension MenuBarView {
             Spacer(minLength: 0)
 
             if daemonManager.isSoftwareEmulated {
-                statusPill(title: "Emulated", color: AppColors.warning)
+                statusPill(title: L10n.text("Emulated"), color: AppColors.warning)
                     .help("The Linux VM runs under software emulation, which is much slower.")
                     .accessibilityLabel("Software emulation, slower than hardware virtualization")
             }

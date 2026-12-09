@@ -27,7 +27,7 @@ struct SandboxesListView: View {
                 sandboxListContent
             }
         }
-        .navigationTitle("Sandboxes")
+        .navigationTitle(L10n.text("Sandboxes"))
         .navigationSubtitle(listSubtitle)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -58,7 +58,7 @@ struct SandboxesListView: View {
             }
         }
         .confirmationDialog(
-            "Remove Sandbox",
+            L10n.text("Remove Sandbox"),
             isPresented: Binding(
                 get: { sandboxToRemove != nil },
                 set: { if !$0 { sandboxToRemove = nil } }
@@ -77,7 +77,7 @@ struct SandboxesListView: View {
             Text("This action cannot be undone.")
         }
         .alert(
-            "Error",
+            L10n.text("Error"),
             isPresented: Binding(
                 get: { !vm.showNewSandboxSheet && vm.lastError != nil },
                 set: { if !$0 { vm.clearError() } }
@@ -105,9 +105,9 @@ struct SandboxesListView: View {
     private var sandboxListContent: some View {
         switch vm.loadState {
         case .waiting:
-            loadingPlaceholder("Waiting for ArcBox daemon…")
+            loadingPlaceholder(L10n.text("Waiting for ArcBox daemon…"))
         case .loading:
-            loadingPlaceholder("Loading sandboxes…")
+            loadingPlaceholder(L10n.text("Loading sandboxes…"))
         case .failed(let message):
             ContentUnavailableView {
                 Label("Couldn’t Load Sandboxes", systemImage: "exclamationmark.triangle")
@@ -148,27 +148,27 @@ struct SandboxesListView: View {
 
     private var listSubtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         guard daemonManager.isDockerReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard client != nil else {
-            return "Connecting…"
+            return L10n.text("Connecting…")
         }
 
         return switch vm.loadState {
         case .waiting:
-            "Waiting for daemon"
+            L10n.text("Waiting for daemon")
         case .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .loaded:
-            "\(vm.sandboxCount) total"
+            L10n.text("\(vm.sandboxCount) total")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         }
     }
 

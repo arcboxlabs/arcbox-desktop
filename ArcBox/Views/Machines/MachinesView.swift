@@ -54,7 +54,7 @@ struct MachinesView: View {
                 )
             }
         }
-        .navigationTitle("Machines")
+        .navigationTitle(L10n.display("Machines"))
         .navigationSubtitle(listSubtitle)
         .searchable(text: Bindable(vm).searchText, isPresented: Bindable(vm).isSearching)
         .onChange(of: vm.isSearching) { _, newValue in
@@ -68,7 +68,7 @@ struct MachinesView: View {
                         Image(systemName: "plus")
                     }
                 )
-                .accessibilityLabel("New machine")
+                .accessibilityLabel(L10n.display("New machine"))
                 .disabled(
                     client == nil
                         || !daemonManager.state.isRunning
@@ -102,23 +102,23 @@ struct MachinesView: View {
 
     private var listSubtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning, client != nil else {
-            return "Waiting for daemon"
+            return L10n.text("Waiting for daemon")
         }
         guard daemonManager.setupPhase.isHostReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         return switch vm.loadState {
         case .waiting:
-            "Waiting for daemon"
+            L10n.text("Waiting for daemon")
         case .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .loaded:
-            "\(vm.runningCount) / \(vm.totalCount) running"
+            L10n.text("\(vm.runningCount) / \(vm.totalCount) running")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         }
     }
 }

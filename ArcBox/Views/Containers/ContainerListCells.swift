@@ -188,20 +188,20 @@ final class ContainerGroupTableCellView: NSTableCellView, ResourceListActionDisp
         countLabel.stringValue = "\(runningCount)/\(containers.count)"
         groupImageView.contentTintColor = hasRunning ? .controlAccentColor : .tertiaryLabelColor
         toggleButton.image = hasRunning ? ContainerListSymbols.stop : ContainerListSymbols.play
-        toggleButton.toolTip = hasRunning ? "Stop project containers" : "Start project containers"
+        toggleButton.toolTip = hasRunning ? L10n.text("Stop project containers") : L10n.text("Start project containers")
         toggleButton.setAccessibilityLabel(
-            "\(hasRunning ? "Stop" : "Start") containers in \(project)"
+            L10n.text("\(hasRunning ? L10n.text("Stop") : L10n.text("Start")) containers in \(project)")
         )
-        deleteButton.toolTip = "Delete project containers"
+        deleteButton.toolTip = L10n.text("Delete project containers")
         deleteButton.setAccessibilityLabel(
-            "Delete \(containers.count) containers in \(project)"
+            L10n.text("Delete \(containers.count) containers in \(project)")
         )
 
         toggleButton.isEnabled = !isBusy
         deleteButton.isEnabled = true
         self.onDelete = onDelete
         if isBusy {
-            busyIndicator.setAccessibilityLabel("Updating \(project)")
+            busyIndicator.setAccessibilityLabel(L10n.text("Updating \(project)"))
             busyIndicator.startAnimation(nil)
         } else {
             self.onToggle = onToggle
@@ -211,7 +211,7 @@ final class ContainerGroupTableCellView: NSTableCellView, ResourceListActionDisp
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(
-            "\(project), \(runningCount) of \(containers.count) running"
+            L10n.text("\(project), \(runningCount) of \(containers.count) running")
         )
     }
 
@@ -502,21 +502,21 @@ final class ContainerTableCellView: NSTableCellView, ResourceListActionDisplayin
             useDNS
             ? container.ports
             : container.ports.filter { $0.hostPort > 0 }
-        linkButton.toolTip = ports.count > 1 ? "Open container port menu" : "Open container port"
+        linkButton.toolTip = ports.count > 1 ? L10n.text("Open container port menu") : L10n.text("Open container port")
         linkButton.setAccessibilityLabel(
             ports.count > 1
-                ? "Open \(container.name) port menu"
-                : "Open \(container.name) at \(address(for: ports.first))"
+                ? L10n.text("Open \(container.name) port menu")
+                : L10n.text("Open \(container.name) at \(address(for: ports.first))")
         )
         self.onOpenPort = onOpenPort
 
         toggleButton.image = container.isRunning ? ContainerListSymbols.stop : ContainerListSymbols.play
-        toggleButton.toolTip = container.isRunning ? "Stop container" : "Start container"
+        toggleButton.toolTip = container.isRunning ? L10n.text("Stop container") : L10n.text("Start container")
         toggleButton.setAccessibilityLabel(
-            "\(container.isRunning ? "Stop" : "Start") \(container.name)"
+            L10n.text("\(container.isRunning ? L10n.text("Stop") : L10n.text("Start")) \(container.name)")
         )
-        deleteButton.toolTip = "Delete container"
-        deleteButton.setAccessibilityLabel("Delete \(container.name)")
+        deleteButton.toolTip = L10n.text("Delete container")
+        deleteButton.setAccessibilityLabel(L10n.text("Delete \(container.name)"))
 
         isBusy = container.isTransitioning
         statusDot.isHidden = isBusy
@@ -526,7 +526,7 @@ final class ContainerTableCellView: NSTableCellView, ResourceListActionDisplayin
         self.onDelete = onDelete
         self.onToggle = isBusy ? nil : onToggle
         if isBusy {
-            busyIndicator.setAccessibilityLabel("Updating \(container.name)")
+            busyIndicator.setAccessibilityLabel(L10n.text("Updating \(container.name)"))
             busyIndicator.startAnimation(nil)
             statusProgressIndicator.startAnimation(nil)
         } else {
@@ -538,7 +538,7 @@ final class ContainerTableCellView: NSTableCellView, ResourceListActionDisplayin
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(
-            "\(container.name), \(container.image), \(container.state.label)"
+            L10n.text("\(container.name), \(container.image), \(container.state.label)")
         )
         if !keepsIcon {
             resetIcon()

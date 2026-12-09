@@ -28,7 +28,7 @@ struct ContainersListView: View {
         #endif
         return
             content
-            .navigationTitle("Containers")
+            .navigationTitle(L10n.text("Containers"))
             .modifier(ContainersListSubtitle(dockerAvailable: docker != nil))
             .modifier(ContainersListSearch())
             .toolbar {
@@ -82,7 +82,7 @@ struct ContainersListView: View {
             } else {
                 ContainersListControllerView(
                     viewModel: vm,
-                    loadingTitle: "Loading containers…",
+                    loadingTitle: L10n.text("Loading containers…"),
                     useDNS: daemonManager.dnsResolverInstalled
                         && daemonManager.routeInstalled,
                     onRetry: {
@@ -188,24 +188,24 @@ private struct ContainersListSubtitle: ViewModifier {
 
     private var subtitle: String {
         if let orchestrator, !orchestrator.isReady {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard daemonManager.state.isRunning else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         guard daemonManager.isDockerReady else {
-            return "Starting…"
+            return L10n.text("Starting…")
         }
         guard dockerAvailable else {
-            return "Unavailable"
+            return L10n.text("Unavailable")
         }
         return switch vm.loadState {
         case .waiting, .loading:
-            "Loading…"
+            L10n.text("Loading…")
         case .failed:
-            "Unavailable"
+            L10n.text("Unavailable")
         case .loaded:
-            "\(vm.runningCount) running"
+            L10n.text("\(vm.runningCount) running")
         }
     }
 }
@@ -244,8 +244,9 @@ private struct ContainersListControllerView: NSViewControllerRepresentable {
 
     func updateNSViewController(
         _ controller: ContainersListViewController,
-        context _: Context
+        context: Context
     ) {
+        controller.updateLocale(context.environment.locale)
         controller.update(
             loadingTitle: loadingTitle,
             useDNS: useDNS,

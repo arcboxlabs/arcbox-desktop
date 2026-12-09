@@ -11,7 +11,7 @@ extension SandboxesViewModel {
         guard !Task.isCancelled else { return }
         guard let client else {
             prepareExposedPortsLoad(for: sandboxID)
-            exposedPortsLoadState = .waiting
+            exposedPortsLoadPhase = .waiting
             exposedPortsRefreshError = nil
             return
         }
@@ -45,7 +45,7 @@ extension SandboxesViewModel {
 
         let loadToken = UUID()
         exposedPortsLoadToken = loadToken
-        let isRefresh = exposedPortsLoadState.beginLoading()
+        let isRefresh = exposedPortsLoadPhase.beginLoading()
         do {
             let ports = try await fetch()
             guard
@@ -54,7 +54,7 @@ extension SandboxesViewModel {
             else { return }
             exposedPortsLoadToken = nil
             exposedPorts[sandboxID] = ports
-            exposedPortsLoadState = .loaded
+            exposedPortsLoadPhase = .loaded
             exposedPortsRefreshError = nil
         } catch is CancellationError {
             guard
@@ -62,24 +62,21 @@ extension SandboxesViewModel {
                 exposedPortsSandboxID == sandboxID
             else { return }
             exposedPortsLoadToken = nil
-            exposedPortsLoadState = isRefresh ? .loaded : .waiting
+            exposedPortsLoadPhase = isRefresh ? .loaded : .waiting
         } catch {
             guard
                 exposedPortsLoadToken == loadToken,
                 exposedPortsSandboxID == sandboxID
             else { return }
             exposedPortsLoadToken = nil
-            if exposedPortsLoadState.cancelLoading(
+            if exposedPortsLoadPhase.cancelLoading(
                 for: error,
                 retainingLoadedContent: isRefresh
             ) {
                 return
             }
             let message = reportError(error, operation: "list_exposed_ports", surface: false)
-            exposedPortsRefreshError = exposedPortsLoadState.fail(
-                message,
-                retainingLoadedContent: isRefresh
-            )
+            exposedPortsRefreshFailure = exposedPortsLoadPhase.fail(message, retainingLoadedContent: isRefresh)
         }
     }
 
@@ -167,7 +164,7 @@ extension SandboxesViewModel {
         ports.removeAll { $0.id == mapping.id }
         ports.append(mapping)
         exposedPorts[sandboxID] = ports
-        exposedPortsLoadState = .loaded
+        exposedPortsLoadPhase = .loaded
         exposedPortsRefreshError = nil
     }
 
@@ -181,7 +178,7 @@ extension SandboxesViewModel {
         exposedPorts[sandboxID]?.removeAll {
             $0.sandboxPort == sandboxPort && $0.networkProtocol == networkProtocol
         }
-        exposedPortsLoadState = .loaded
+        exposedPortsLoadPhase = .loaded
         exposedPortsRefreshError = nil
     }
 
@@ -190,7 +187,7 @@ extension SandboxesViewModel {
         guard exposedPortsSandboxID != sandboxID else { return }
         exposedPorts[sandboxID] = nil
         exposedPortsSandboxID = sandboxID
-        exposedPortsLoadState = .waiting
+        exposedPortsLoadPhase = .waiting
         exposedPortsRefreshError = nil
     }
 
@@ -220,7 +217,7 @@ extension SandboxesViewModel {
             guard completed else {
                 throw RPCError(
                     code: .dataLoss,
-                    message: "File transfer ended before the final chunk."
+                    message: L10n.text("File transfer ended before the final chunk.")
                 )
             }
             return data

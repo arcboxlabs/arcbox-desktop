@@ -95,7 +95,8 @@ public final class DaemonManager {
     /// startup finishes, then the System runtime's detail.
     public var runtimeProgressMessage: String {
         guard setupPhase.isHostReady, systemRuntime != .notReported else { return setupMessage }
-        return systemRuntimeReason.isEmpty ? "Starting the Docker runtime…" : systemRuntimeReason
+        return systemRuntimeReason.isEmpty
+            ? ClientLocalization.text("Starting the Docker runtime…") : systemRuntimeReason
     }
 
     /// Last storage observation, retained for diagnostics after a disconnect.
@@ -111,11 +112,14 @@ public final class DaemonManager {
     public var storageWriteFailureMessage: String? {
         if let recovery = storageRecovery, recovery.phase != .complete, recovery.phase != .failed {
             return
-                "Runtime storage recovery is in progress. Wait for recovery to finish before starting a write operation."
+                ClientLocalization.text(
+                    "Runtime storage recovery is in progress. Wait for recovery to finish before starting a write operation."
+                )
         }
         if storageRecovery?.storageProtected == true {
-            return "Runtime storage remains protected. Use Recover Read-Write in Storage & Recovery "
-                + "before starting a write operation."
+            return ClientLocalization.text(
+                "Runtime storage remains protected. Use Recover Read-Write in Storage & Recovery before starting a write operation."
+            )
         }
         guard storageHealthIsCurrent, isDockerReady else { return nil }
         return storageHealth?.writeFailureMessage
@@ -177,10 +181,13 @@ public final class DaemonManager {
     /// What to tell the user when `SMAppService` reports `.requiresApproval`, which the
     /// framework documents as "the user needs to take action in System Settings before
     /// the service is eligible to run … returned if the user revokes consent".
-    public static let loginItemsApprovalMessage = """
-        ArcBox is switched off in Login Items, so its background service cannot start. \
-        Turn ArcBox on in System Settings > General > Login Items & Extensions, then retry.
-        """
+    public static var loginItemsApprovalMessage: String {
+        ClientLocalization.text(
+            """
+            ArcBox is switched off in Login Items, so its background service cannot start. \
+            Turn ArcBox on in System Settings > General > Login Items & Extensions, then retry.
+            """)
+    }
 
     /// Opens the pane ``loginItemsApprovalMessage`` names.
     nonisolated public static func openLoginItemsSettings() {

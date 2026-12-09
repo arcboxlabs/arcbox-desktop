@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 import SwiftUI
 
 @MainActor
@@ -19,7 +20,17 @@ final class StatePlaceholderView: NSHostingView<StatePlaceholderContent> {
     init(state: State, action: Action? = nil) {
         super.init(rootView: StatePlaceholderContent(state: state, action: action))
         sizingOptions = []
-        updateAccessibility(for: state)
+        observeLanguage()
+    }
+
+    private func observeLanguage() {
+        let refresh: @MainActor @Sendable () -> Void = { [weak self] in self?.observeLanguage() }
+        withObservationTracking {
+            _ = AppLanguage.current
+            updateAccessibility(for: rootView.state)
+        } onChange: {
+            Task { await refresh() }
+        }
     }
 
     @available(*, unavailable)
@@ -40,7 +51,7 @@ final class StatePlaceholderView: NSHostingView<StatePlaceholderContent> {
     private func updateAccessibility(for state: State) {
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        setAccessibilityLabel(state.title)
+        setAccessibilityLabel(state.title.map(L10n.display))
         setAccessibilityHelp(state.message)
         // Not read by VoiceOver: it lets a UI test wait for the loading state
         // to end without matching on wording a resource could also carry.
@@ -60,7 +71,7 @@ struct StatePlaceholderContent: View {
                     ProgressView()
                         .controlSize(.small)
                     if let title {
-                        Text(title)
+                        Text(L10n.display(title))
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                     }
@@ -81,7 +92,7 @@ struct StatePlaceholderContent: View {
             case .noSelection(let systemImage, let title):
                 unavailable(systemImage: systemImage, title: title, message: nil)
             case .plain(let title):
-                Text(title)
+                Text(L10n.display(title))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -96,14 +107,14 @@ struct StatePlaceholderContent: View {
         message: String?
     ) -> some View {
         ContentUnavailableView {
-            Label(title, systemImage: systemImage)
+            Label(L10n.display(title), systemImage: systemImage)
         } description: {
             if let message {
                 Text(message)
             }
         } actions: {
             if let action {
-                Button(action.title, action: action.handler)
+                Button(L10n.display(action.title), action: action.handler)
             }
         }
     }

@@ -44,7 +44,7 @@ struct ActivityView: View {
                 activityContent
             }
         }
-        .navigationTitle("Activity")
+        .navigationTitle(L10n.display("Activity"))
     }
 
     private var activityContent: some View {
@@ -155,9 +155,11 @@ struct ActivityView: View {
     /// The machine's shape, once known — the toolbar's own line for the
     /// constants the tiles would otherwise have to repeat.
     private var subtitle: String {
-        guard let stats = vm.current else { return "System VM" }
+        guard let stats = vm.current else { return L10n.text("System VM") }
         return
-            "System VM · \(stats.onlineCPUs) cores · \(StatsFormat.bytes(stats.memoryTotalBytes)) · up \(StatsFormat.uptime(stats.uptime))"
+            L10n.text(
+                "System VM · \(stats.onlineCPUs) cores · \(StatsFormat.bytes(stats.memoryTotalBytes)) · up \(StatsFormat.uptime(stats.uptime))"
+            )
     }
 
     @ViewBuilder

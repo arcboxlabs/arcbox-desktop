@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SandboxEmptyState: View {
     var body: some View {
-        EmptyStateView(icon: "shippingbox", title: "No sandboxes yet") {
+        EmptyStateView(icon: "shippingbox", title: L10n.text("No sandboxes yet")) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Create a sandbox:")
                     .font(.system(size: 11))
@@ -10,11 +10,11 @@ struct SandboxEmptyState: View {
 
                 CommandHint(
                     command: "abctl sandbox create",
-                    description: "Create with the built-in minimal template"
+                    description: L10n.text("Create with the built-in minimal template")
                 )
                 CommandHint(
                     command: "abctl sandbox create --from-image <ref>",
-                    description: "Create from a local Docker image"
+                    description: L10n.text("Create from a local Docker image")
                 )
             }
         }

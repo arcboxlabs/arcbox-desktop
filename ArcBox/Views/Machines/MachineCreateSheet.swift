@@ -7,7 +7,7 @@ struct MachineCreateSheet: View {
     @Environment(\.arcboxClient) private var client
 
     @State private var isCreating = false
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
 
     @State private var name = ""
     @State private var distros: [MachineDistroOption] = MachineImageCatalog.fallback
@@ -48,7 +48,7 @@ struct MachineCreateSheet: View {
                     }
                 )
                 .buttonStyle(.plain)
-                .accessibilityLabel("Close")
+                .accessibilityLabel(L10n.display("Close"))
                 .disabled(isCreating)
             }
             .padding(.horizontal, 16)
@@ -57,7 +57,7 @@ struct MachineCreateSheet: View {
 
             Form {
                 Section {
-                    TextField("Name", text: $name, prompt: Text("my-machine"))
+                    TextField("Name", text: $name, prompt: Text(verbatim: "my-machine"))
                 }
 
                 Section("Image") {
@@ -81,7 +81,7 @@ struct MachineCreateSheet: View {
 
                 if let errorMessage {
                     Section {
-                        Text(errorMessage)
+                        Text(verbatim: errorMessage.text)
                             .font(.system(size: 12))
                             .foregroundStyle(.red)
                     }
@@ -152,7 +152,7 @@ struct MachineCreateSheet: View {
             } else {
                 // Surface the failure inside the sheet; the toast is hidden
                 // behind it.
-                errorMessage = vm.lastError
+                errorMessage = vm.operationFailure
             }
         }
     }

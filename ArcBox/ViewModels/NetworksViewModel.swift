@@ -24,7 +24,11 @@ class NetworksViewModel {
     var isSearching: Bool = false
     var sortBy: NetworkSortField = .name
     var sortAscending: Bool = true
-    var lastError: String?
+    var operationFailure: ResourceMessage?
+    var lastError: String? {
+        get { operationFailure?.text }
+        set { operationFailure = newValue.map(ResourceMessage.verbatim) }
+    }
 
     var networkCount: Int { networks.count }
 
@@ -121,11 +125,11 @@ class NetworksViewModel {
             return
         }
         guard network.canDelete else {
-            lastError = "Network is in use and cannot be deleted."
+            operationFailure = .localized("Network is in use and cannot be deleted.")
             return
         }
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return
         }
         do {
@@ -145,8 +149,8 @@ class NetworksViewModel {
 
     @discardableResult
     func applyNetworkDeletion(_ response: Operations.NetworkDelete.Output, id: String) -> Bool {
-        if let message = response.deleteFailureMessage {
-            lastError = message
+        if let message = response.deleteFailure {
+            operationFailure = message
             return false
         }
         if selectedID == id { selectedID = nil }
@@ -159,12 +163,12 @@ class NetworksViewModel {
         // Validate the input before the dependency: a blank name is the user's to fix either way.
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
-            lastError = "Network name is required."
+            operationFailure = .localized("Network name is required.")
             return false
         }
 
         guard let docker else {
-            lastError = "Docker client unavailable."
+            operationFailure = .localized("Docker client unavailable.")
             return false
         }
 
@@ -182,15 +186,15 @@ class NetworksViewModel {
                 await loadNetworks(docker: docker)
                 return true
             case let .badRequest(response):
-                lastError = Self.errorMessage(from: response.body)
+                operationFailure = Self.errorMessage(from: response.body)
             case let .forbidden(response):
-                lastError = Self.errorMessage(from: response.body)
+                operationFailure = Self.errorMessage(from: response.body)
             case let .notFound(response):
-                lastError = Self.errorMessage(from: response.body)
+                operationFailure = Self.errorMessage(from: response.body)
             case let .internalServerError(response):
-                lastError = Self.errorMessage(from: response.body)
+                operationFailure = Self.errorMessage(from: response.body)
             case let .undocumented(status, _):
-                lastError = "Unexpected response status: \(status)."
+                operationFailure = .localized("Unexpected response status: \(status).")
             }
         } catch {
             Log.network.error(
@@ -202,45 +206,45 @@ class NetworksViewModel {
         return false
     }
 
-    private static func errorMessage<T>(from body: T) -> String where T: Sendable {
+    private static func errorMessage<T>(from body: T) -> ResourceMessage where T: Sendable {
         switch body {
         case let value as Operations.NetworkCreate.Output.BadRequest.Body:
-            return (try? value.json.message) ?? "Invalid request."
+            return (try? value.json.message).map(ResourceMessage.verbatim) ?? .localized("Invalid request.")
         case let value as Operations.NetworkCreate.Output.Forbidden.Body:
-            return (try? value.json.message) ?? "Operation forbidden."
+            return (try? value.json.message).map(ResourceMessage.verbatim) ?? .localized("Operation forbidden.")
         case let value as Operations.NetworkCreate.Output.NotFound.Body:
-            return (try? value.json.message) ?? "Resource not found."
+            return (try? value.json.message).map(ResourceMessage.verbatim) ?? .localized("Resource not found.")
         case let value as Operations.NetworkCreate.Output.InternalServerError.Body:
-            return (try? value.json.message) ?? "Server error."
+            return (try? value.json.message).map(ResourceMessage.verbatim) ?? .localized("Server error.")
         default:
-            return "Failed to create network."
+            return .localized("Failed to create network.")
         }
     }
 
 }
 
 extension Operations.NetworkDelete.Output {
-    nonisolated var deleteFailureMessage: String? {
+    nonisolated var deleteFailure: ResourceMessage? {
         switch self {
         case .noContent:
             nil
         case .forbidden(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Docker cannot remove this network."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Docker cannot remove this network.")
             }
         case .notFound(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Network not found."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Network not found.")
             }
         case .internalServerError(let response):
             switch response.body {
-            case .json(let error): error.message
-            case .plainText: "Docker failed to remove the network."
+            case .json(let error): .verbatim(error.message)
+            case .plainText: .localized("Docker failed to remove the network.")
             }
         case .undocumented(let statusCode, _):
-            "Unexpected response status \(statusCode)."
+            .localized("Unexpected response status \(statusCode).")
         }
     }
 }

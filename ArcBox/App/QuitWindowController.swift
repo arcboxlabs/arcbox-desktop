@@ -13,8 +13,8 @@ final class QuitWindowController: NSWindowController {
             defer: false,
             screen: screen
         )
-        window.title = "Quitting ArcBox"
-        window.contentViewController = NSHostingController(rootView: QuitCardView())
+        window.title = L10n.text("Quitting ArcBox")
+        window.contentViewController = NSHostingController(rootView: QuitCardView().appLanguageEnvironment())
         window.setContentSize(Self.cardSize)
         window.isReleasedWhenClosed = false
         window.isOpaque = false

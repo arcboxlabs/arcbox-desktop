@@ -7,7 +7,7 @@ struct VolumeFilesTab: View {
 
     @State private var selectedPath: String?
     @State private var rootURL: URL?
-    @State private var errorMessage: String?
+    @State private var errorMessage: FileBrowserFailure?
     @State private var isLoadingRoot = false
     @State private var refreshToken = UUID()
     @State private var showHiddenFiles = LocalRootFSService.finderDefaultShowHiddenFiles()
@@ -58,8 +58,8 @@ struct VolumeFilesTab: View {
                 }
             )
             .buttonStyle(.plain)
-            .help(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
-            .accessibilityLabel(showHiddenFiles ? "Hide hidden files" : "Show hidden files")
+            .help(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
+            .accessibilityLabel(showHiddenFiles ? L10n.text("Hide hidden files") : L10n.text("Show hidden files"))
 
             Button(action: refresh) {
                 Image(systemName: "arrow.clockwise")
@@ -88,13 +88,13 @@ struct VolumeFilesTab: View {
         if isLoadingRoot {
             VStack {
                 Spacer()
-                ProgressView("Loading files...")
+                ProgressView(L10n.text("Loading files..."))
                     .font(.system(size: 13))
                     .foregroundStyle(AppColors.textSecondary)
                 Spacer()
             }
         } else if let errorMessage {
-            errorState(errorMessage)
+            errorState(errorMessage.text)
         } else if let rootURL {
             LocalRootFSOutlineView(
                 rootURL: rootURL,
@@ -106,7 +106,7 @@ struct VolumeFilesTab: View {
                 }
             )
         } else {
-            errorState("Volume has no mount point.")
+            errorState(L10n.text("Volume has no mount point."))
         }
     }
 
@@ -154,7 +154,7 @@ struct VolumeFilesTab: View {
         let mountPoint = volume.mountPoint.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !mountPoint.isEmpty else {
             rootURL = nil
-            errorMessage = "Volume has no mount point."
+            errorMessage = .message(.localized("Volume has no mount point."))
             isLoadingRoot = false
             return
         }
@@ -162,7 +162,7 @@ struct VolumeFilesTab: View {
         // The mount point is a guest path; browse it through the ~/ArcBox/docker export.
         guard let hostURL = GuestDataMount.hostURL(forGuestPath: mountPoint) else {
             rootURL = nil
-            errorMessage = "Volume mount point is outside the guest data root."
+            errorMessage = .message(.localized("Volume mount point is outside the guest data root."))
             isLoadingRoot = false
             return
         }
@@ -171,7 +171,7 @@ struct VolumeFilesTab: View {
             rootURL = try LocalRootFSService.resolveRootURL(path: hostURL.path)
         } catch {
             rootURL = nil
-            errorMessage = GuestDataMount.unavailableMessage(subject: "This volume's data")
+            errorMessage = .exportUnavailable(subject: "This volume's data")
         }
 
         isLoadingRoot = false

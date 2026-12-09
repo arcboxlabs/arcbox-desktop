@@ -84,7 +84,7 @@ struct ActivityContainerTable: View {
             .customizationID("network")
 
             TableColumn("PIDs", value: \.pids) { row in
-                reading(row.pids.formatted(), isProject: row.isProject)
+                reading(row.pids.formatted(.number.locale(AppLanguage.current.locale)), isProject: row.isProject)
             }
             .width(min: 44, ideal: 56)
             .customizationID("pids")

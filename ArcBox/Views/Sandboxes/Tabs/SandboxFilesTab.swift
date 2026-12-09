@@ -13,7 +13,7 @@ private struct FileTransferRecord: Identifiable {
     let id = UUID()
     let direction: Direction
     let path: String
-    let detail: String
+    let detail: ResourceMessage
     let succeeded: Bool
 }
 
@@ -43,7 +43,9 @@ struct SandboxFilesTab: View {
 
     private var scopeNotice: some View {
         Label(
-            "Use absolute paths; each file is limited to 256 MiB. Directory browsing isn’t available, and transfer results aren’t saved.",
+            L10n.text(
+                "Use absolute paths; each file is limited to 256 MiB. Directory browsing isn’t available, and transfer results aren’t saved."
+            ),
             systemImage: "info.circle"
         )
         .font(.system(size: 11))
@@ -61,7 +63,7 @@ struct SandboxFilesTab: View {
                 .accessibilityHidden(true)
 
             TextField(
-                "Absolute path in sandbox", text: $path,
+                L10n.text("Absolute path in sandbox"), text: $path,
                 prompt: Text("/etc/os-release")
             )
             .textFieldStyle(.roundedBorder)
@@ -89,7 +91,7 @@ struct SandboxFilesTab: View {
                 record(
                     .upload,
                     path.trimmingCharacters(in: .whitespaces),
-                    error.localizedDescription,
+                    .verbatim(error.localizedDescription),
                     false
                 )
             }
@@ -136,7 +138,7 @@ struct SandboxFilesTab: View {
                     .font(.system(size: 12, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(record.detail)
+                Text(record.detail.text)
                     .font(.system(size: 11))
                     .foregroundStyle(AppColors.textSecondary)
                     .lineLimit(2)
@@ -197,7 +199,7 @@ struct SandboxFilesTab: View {
                 let data = try Data(contentsOf: source)
                 try await vm.writeFile(
                     sandboxID: sandbox.id, path: target, data: data, client: client)
-                record(.upload, target, "Wrote \(byteCount(data.count)) from \(source.path)", true)
+                record(.upload, target, .localized("Wrote \(byteCount(data.count)) from \(source.path)"), true)
             } catch {
                 let message = vm.reportError(error, operation: "write_file", surface: false)
                 record(.upload, target, message, false)
@@ -217,7 +219,7 @@ struct SandboxFilesTab: View {
                 let data = try await vm.readFile(
                     sandboxID: sandbox.id, path: remotePath, client: client)
                 try data.write(to: destination)
-                record(.download, remotePath, "Saved \(byteCount(data.count)) to \(destination.path)", true)
+                record(.download, remotePath, .localized("Saved \(byteCount(data.count)) to \(destination.path)"), true)
             } catch {
                 let message = vm.reportError(error, operation: "read_file", surface: false)
                 record(.download, remotePath, message, false)
@@ -228,7 +230,7 @@ struct SandboxFilesTab: View {
     private func record(
         _ direction: FileTransferRecord.Direction,
         _ recordPath: String,
-        _ detail: String,
+        _ detail: ResourceMessage,
         _ succeeded: Bool
     ) {
         transfers.append(

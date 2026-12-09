@@ -21,7 +21,7 @@ struct PullImageSheet: View {
     /// Copied out of the view model rather than observed: the list behind this sheet has an
     /// `.errorToast` on the same `lastError`, and the toast clears it after four seconds even
     /// though it is hidden — which would wipe this message while the form is still open.
-    @State private var errorMessage: String?
+    @State private var errorMessage: ResourceMessage?
     @State private var image = ""
     @State private var platform: ImagePlatform = .auto
     @State private var isShowingImporter = false
@@ -46,7 +46,7 @@ struct PullImageSheet: View {
                     .font(.system(size: 11))
                     .foregroundStyle(AppColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                SheetErrorMessage(message: errorMessage)
+                SheetErrorMessage(message: errorMessage?.text)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -59,7 +59,7 @@ struct PullImageSheet: View {
                     TextField("Image", text: $image, prompt: Text("e.g. alpine:latest"))
                     Picker("Platform", selection: $platform) {
                         ForEach(ImagePlatform.allCases) { p in
-                            Text(p.rawValue).tag(p)
+                            Text(L10n.display(p.rawValue)).tag(p)
                         }
                     }
                 }
@@ -92,7 +92,7 @@ struct PullImageSheet: View {
                             platform: platform == .auto ? nil : platform.rawValue,
                             docker: docker)
                         isPulling = false
-                        if ok { dismiss() } else { errorMessage = vm.lastError }
+                        if ok { dismiss() } else { errorMessage = vm.operationFailure }
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -113,7 +113,7 @@ struct PullImageSheet: View {
                 importImage(from: url)
             case .failure(let error):
                 guard (error as? CocoaError)?.code != .userCancelled else { return }
-                errorMessage = error.localizedDescription
+                errorMessage = .verbatim(error.localizedDescription)
             }
         }
     }
@@ -127,7 +127,7 @@ struct PullImageSheet: View {
             }
             let ok = await vm.importImage(tarURL: url, docker: docker)
             isPulling = false
-            if ok { dismiss() } else { errorMessage = vm.lastError }
+            if ok { dismiss() } else { errorMessage = vm.operationFailure }
         }
     }
 }
